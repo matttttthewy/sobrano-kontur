@@ -302,9 +302,17 @@ h1 em {
 .phone-recent-card:first-child { z-index: 1; }
 .phone-card-name { display: flex; align-items: center; gap: .45em; margin: 0 .25em .48em; text-shadow: 0 1px 3px #000b; }
 .phone-card-name, .phone-desktop-button { animation: phone-switch-in .24s ease-out; }
-.phone-card-name span { display: grid; place-items: center; width: 1.55em; height: 1.55em; border-radius: .4em; background: #197bb8; }
-.phone-card-name [data-phone-icon="instagram"] { background: linear-gradient(135deg,#6823c6,#e34179,#ed952f); }
-.phone-card-name [data-phone-icon="photos"] { background: #fff; color: #e56080; }
+/* The card icons use the matching region of the phone's home-screen image. */
+.phone-card-icon {
+  flex: 0 0 1.55em;
+  aspect-ratio: 1;
+  border-radius: 24%;
+  background: url('phone.png') no-repeat;
+  background-size: 733.33% auto;
+}
+.phone-card-icon[data-phone-icon="messenger"] { background-position: 62.11% 35.69%; }
+.phone-card-icon[data-phone-icon="instagram"] { background-position: 14.21% 59.23%; }
+.phone-card-icon[data-phone-icon="photos"] { background-position: 62.11% 12.08%; }
 .phone-card-frame {
   position: relative;
   aspect-ratio: 1552 / 3300;

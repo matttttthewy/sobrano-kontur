@@ -6,11 +6,11 @@ const phoneSwitcher = phoneShell.querySelector('.phone-switcher');
 const phoneCards = phoneSwitcher.querySelector('.phone-recent-list');
 const phoneReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const phoneApps = new Map([
-  ['messenger', { name: 'Telegram', icon: '➤' }],
-  ['instagram', { name: 'Instagram', icon: '◎' }],
-  ['photos', { name: 'Фото', icon: '✿' }]
-].map(([id, app]) => [id, {
-  ...app, screen: document.getElementById(id),
+  ['messenger', 'Telegram'],
+  ['instagram', 'Instagram'],
+  ['photos', 'Фото']
+].map(([id, name]) => [id, {
+  name, screen: document.getElementById(id),
   launcher: phoneShell.querySelector(`[aria-controls="${id}"]`)
 }]));
 let activePhoneApp = null;
@@ -74,13 +74,13 @@ function showPhoneApp(id = null) {
   }
   if (id) {
     recentPhoneApps = [id, ...recentPhoneApps.filter(key => key !== id)];
+    if (recentPhoneApps.length >= 2) phoneHome.title = 'Нажатие — рабочий стол. Смахивание вверх — недавние приложения.';
     if (id !== previous) phoneApps.get(id).screen.dispatchEvent(new Event('phone-resume'));
   }
 }
 
 function openPhoneSwitcher(from) {
-  if (!phoneSwitcher.hidden) return;
-  if (!recentPhoneApps.length) return;
+  if (!phoneSwitcher.hidden || recentPhoneApps.length < 2) return;
   showPhoneApp();
   for (const app of phoneApps.values()) app.launcher.hidden = true;
   phoneSwitcher.hidden = false;
@@ -89,7 +89,7 @@ function openPhoneSwitcher(from) {
     if (!app.snapshot) continue;
     const card = document.createElement('article');
     card.className = 'phone-recent-card';
-    card.innerHTML = `<div class="phone-card-name"><span data-phone-icon="${id}" aria-hidden="true">${app.icon}</span>${app.name}</div>
+    card.innerHTML = `<div class="phone-card-name"><span class="phone-card-icon" data-phone-icon="${id}" aria-hidden="true"></span>${app.name}</div>
       <div class="phone-card-frame" inert></div><button type="button" class="phone-card-open" data-phone-app="${id}" aria-label="Продолжить в ${app.name}"></button>`;
     const frame = card.querySelector('.phone-card-frame');
     const preview = app.snapshot.tree.cloneNode(true);
@@ -119,7 +119,7 @@ phoneHome.addEventListener('pointerdown', event => {
 });
 phoneHome.addEventListener('pointermove', event => {
   if (event.pointerId !== homeGesture?.id) return;
-  if (phoneReducedMotion.matches) return;
+  if (phoneReducedMotion.matches || recentPhoneApps.length < 2) return;
   const travel = Math.max(0, homeGesture.y - event.clientY - 5);
   phoneShell.style.setProperty('--phone-lift', String(Math.min(1, travel / 155)));
 });
@@ -127,7 +127,7 @@ function finishHomeGesture(event) {
   if (event.pointerId !== homeGesture?.id) return;
   const up = homeGesture.y - event.clientY;
   const across = Math.abs(homeGesture.x - event.clientX);
-  const swipe = event.type === 'pointerup' && up > 26 && up > across * 1.15;
+  const swipe = recentPhoneApps.length >= 2 && event.type === 'pointerup' && up > 26 && up > across * 1.15;
   const from = swipe ? phoneApps.get(activePhoneApp)?.screen.getBoundingClientRect() : null;
   ignoreHomeClick = event.type !== 'pointerup' || Math.hypot(up, across) > 8;
   homeGesture = null;
