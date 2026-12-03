@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafafa">
+  <title>Собрано</title>
+  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="instagram.css?v=17">
+  <link rel="stylesheet" href="scenario.css?v=17">
+  <script src="voice.js?v=17" defer></script>
+  <script src="messenger.js?v=18" defer></script>
+  <script src="conversation.js?v=17" defer></script>
+  <script src="message-actions.js?v=17" defer></script>
+  <script src="instagram.js?v=19" defer></script>
+  <script src="bot.js?v=19" defer></script>
+  <script src="photos.js?v=17" defer></script>
+  <script src="phone-view.js?v=18" defer></script>
+</head>
+<body>
+  <header class="wordmark">Собрано</header>
+  <main class="composition">
+    <div class="intro">
+      <h1>Сохрани.<br>Спроси.<br><em>Найди.</em></h1>
+      <p class="intro-quote">«Собрано — значит, найдётся!»</p>
+    </div>
+    <div class="phone-stage">
+      <button class="phone-mode-toggle" type="button" aria-label="Развернуть телефон" title="Развернуть телефон">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path class="phone-expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+          <path class="phone-collapse-icon" d="M4 9h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/>
+        </svg>
+      </button>
+      <div class="phone">
+        <img class="phone-photo" src="phone.png" alt="Телефон с Telegram слева от App Store и Instagram на месте TV" width="1552" height="3174" fetchpriority="high">
+        <button class="telegram-launcher" type="button" aria-label="Открыть Telegram" aria-controls="messenger" aria-expanded="false"></button>
+        <button class="instagram-launcher" type="button" aria-label="Открыть Instagram" aria-controls="instagram" aria-expanded="false"></button>
+        <button class="photos-launcher" type="button" aria-label="Открыть Фото" aria-controls="photos" aria-expanded="false"></button>
+        <section id="photos" class="photos-app" aria-label="Фото" hidden></section>
+        <section id="instagram" class="ig-app" aria-label="Прототип Instagram" hidden></section>
+        <section id="messenger" class="messenger" aria-label="Демонстрационный мессенджер" hidden></section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
