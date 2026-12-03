@@ -4,6 +4,7 @@ const phoneShell = document.querySelector('.phone');
 const phoneHome = phoneShell.querySelector('.phone-system-bar');
 const phoneSwitcher = phoneShell.querySelector('.phone-switcher');
 const phoneCards = phoneSwitcher.querySelector('.phone-recent-list');
+const phoneReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const phoneApps = new Map([
   ['messenger', { name: 'Telegram', icon: '➤' }],
   ['instagram', { name: 'Instagram', icon: '◎' }],
@@ -15,8 +16,23 @@ const phoneApps = new Map([
 let activePhoneApp = null;
 let recentPhoneApps = [];
 let homeGesture = null;
+let ignoreHomeClick = false;
 let cardGesture = null;
 let ignoreCardClick = false;
+let cardMotion = 0;
+
+function animatePhoneSurface(surface, from) {
+  if (!surface || !from || phoneReducedMotion.matches) return;
+  const to = surface.getBoundingClientRect();
+  if (!to.width || !to.height) return;
+  surface.animate([
+    {
+      transformOrigin: 'top left',
+      transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`
+    },
+    { transformOrigin: 'top left', transform: 'none' }
+  ], { duration: 310, easing: 'cubic-bezier(.19,.76,.24,1)' });
+}
 
 function snapshotPhoneApp(app) {
   const tree = app.screen.cloneNode(true);
@@ -45,6 +61,10 @@ function showPhoneApp(id = null) {
   }
   const previous = activePhoneApp;
   activePhoneApp = id;
+  stopCardMotion();
+  cardGesture = null;
+  ignoreCardClick = false;
+  phoneCards.classList.remove('phone-cards-dragging');
   phoneSwitcher.hidden = true;
   phoneCards.replaceChildren();
   for (const [key, app] of phoneApps) {
@@ -58,7 +78,7 @@ function showPhoneApp(id = null) {
   }
 }
 
-function openPhoneSwitcher() {
+function openPhoneSwitcher(from) {
   if (!phoneSwitcher.hidden) return;
   if (!recentPhoneApps.length) return;
   showPhoneApp();
@@ -79,6 +99,7 @@ function openPhoneSwitcher() {
     for (const [index, left, top] of app.snapshot.positions) nodes[index]?.scrollTo(left, top);
   }
   phoneCards.scrollLeft = 0;
+  animatePhoneSurface(phoneCards.querySelector('.phone-card-frame'), from);
   phoneCards.querySelector('button')?.focus({ preventScroll: true });
 }
 
@@ -90,27 +111,35 @@ function leavePhoneApp() {
 
 phoneHome.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
+  ignoreHomeClick = false;
   homeGesture = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  phoneShell.classList.add('phone-lifting');
+  phoneApps.get(activePhoneApp)?.screen.getAnimations().forEach(animation => animation.cancel());
   phoneHome.setPointerCapture(event.pointerId);
 });
 phoneHome.addEventListener('pointermove', event => {
   if (event.pointerId !== homeGesture?.id) return;
-  const travel = Math.max(0, homeGesture.y - event.clientY);
-  phoneShell.style.setProperty('--phone-lift', String(Math.min(1, travel / 130)));
+  if (phoneReducedMotion.matches) return;
+  const travel = Math.max(0, homeGesture.y - event.clientY - 5);
+  phoneShell.style.setProperty('--phone-lift', String(Math.min(1, travel / 155)));
 });
 function finishHomeGesture(event) {
   if (event.pointerId !== homeGesture?.id) return;
   const up = homeGesture.y - event.clientY;
   const across = Math.abs(homeGesture.x - event.clientX);
+  const swipe = event.type === 'pointerup' && up > 26 && up > across * 1.15;
+  const from = swipe ? phoneApps.get(activePhoneApp)?.screen.getBoundingClientRect() : null;
+  ignoreHomeClick = event.type !== 'pointerup' || Math.hypot(up, across) > 8;
   homeGesture = null;
+  phoneShell.classList.remove('phone-lifting');
   phoneShell.style.removeProperty('--phone-lift');
-  if (event.type === 'pointerup' && up > 26 && up > across * 1.15) openPhoneSwitcher();
+  if (swipe) openPhoneSwitcher(from);
 }
 phoneHome.addEventListener('pointerup', finishHomeGesture);
 phoneHome.addEventListener('pointercancel', finishHomeGesture);
-phoneHome.addEventListener('dblclick', leavePhoneApp);
+phoneHome.addEventListener('lostpointercapture', finishHomeGesture);
 phoneHome.addEventListener('click', event => {
-  if (event.detail === 0) leavePhoneApp();
+  if (!ignoreHomeClick || event.detail === 0) leavePhoneApp();
 });
 phoneHome.addEventListener('keydown', event => {
   if (event.key !== 'ArrowUp') return;
@@ -118,10 +147,49 @@ phoneHome.addEventListener('keydown', event => {
   openPhoneSwitcher();
 });
 
+function stopCardMotion() {
+  cancelAnimationFrame(cardMotion);
+  cardMotion = 0;
+  phoneCards.classList.remove('phone-cards-settling');
+}
+
+function cardOffset(card) {
+  const bounds = card.getBoundingClientRect();
+  const origin = phoneCards.getBoundingClientRect();
+  return phoneCards.scrollLeft + bounds.left + (bounds.width - origin.width) / 2 - origin.left;
+}
+
+function centerPhoneCard(card) {
+  cancelAnimationFrame(cardMotion);
+  const start = phoneCards.scrollLeft;
+  const target = Math.max(0, Math.min(phoneCards.scrollWidth - phoneCards.clientWidth, cardOffset(card)));
+  const distance = target - start;
+  if (phoneReducedMotion.matches || Math.abs(distance) < 1) {
+    phoneCards.scrollLeft = target;
+    stopCardMotion();
+    return;
+  }
+  phoneCards.classList.add('phone-cards-settling');
+  const started = performance.now();
+  const duration = Math.min(350, 205 + Math.abs(distance) * .45);
+  function settle(time) {
+    const progress = Math.max(0, Math.min(1, (time - started) / duration));
+    phoneCards.scrollLeft = start + distance * (1 - (1 - progress) ** 3);
+    if (progress < 1) cardMotion = requestAnimationFrame(settle);
+    else stopCardMotion();
+  }
+  cardMotion = requestAnimationFrame(settle);
+}
+
 phoneCards.addEventListener('pointerdown', event => {
-  if (event.pointerType !== 'mouse' || event.button !== 0) return;
+  if (!event.isPrimary || event.button !== 0) return;
+  stopCardMotion();
   ignoreCardClick = false;
-  cardGesture = { id: event.pointerId, x: event.clientX, start: phoneCards.scrollLeft };
+  if (event.pointerType !== 'mouse') return;
+  cardGesture = {
+    id: event.pointerId, x: event.clientX, start: phoneCards.scrollLeft,
+    lastX: event.clientX, lastTime: event.timeStamp, velocity: 0
+  };
 });
 phoneCards.addEventListener('pointermove', event => {
   if (event.pointerId !== cardGesture?.id) return;
@@ -130,24 +198,39 @@ phoneCards.addEventListener('pointermove', event => {
   if (!ignoreCardClick) phoneCards.setPointerCapture(event.pointerId);
   ignoreCardClick = true;
   phoneCards.classList.add('phone-cards-dragging');
+  const elapsed = event.timeStamp - cardGesture.lastTime;
+  if (elapsed > 0) cardGesture.velocity = .25 * cardGesture.velocity + .75 * (cardGesture.lastX - event.clientX) / elapsed;
+  cardGesture.lastX = event.clientX;
+  cardGesture.lastTime = event.timeStamp;
   phoneCards.scrollLeft = cardGesture.start - delta;
 });
-function finishCardGesture() {
+function finishCardGesture(event) {
   if (!cardGesture) return;
+  const { lastTime, velocity } = cardGesture;
   cardGesture = null;
+  if (ignoreCardClick) {
+    const momentum = event.type === 'pointerup' && event.timeStamp - lastTime < 75 ? Math.max(-1.35, Math.min(1.35, velocity)) : 0;
+    const projected = phoneCards.scrollLeft + momentum * 115;
+    const cards = [...phoneCards.querySelectorAll('.phone-recent-card')];
+    const nearest = cards.reduce((best, card) => Math.abs(cardOffset(card) - projected) < Math.abs(cardOffset(best) - projected) ? card : best, cards[0]);
+    if (nearest) centerPhoneCard(nearest);
+  }
   phoneCards.classList.remove('phone-cards-dragging');
 }
 phoneCards.addEventListener('pointerup', finishCardGesture);
 phoneCards.addEventListener('pointercancel', finishCardGesture);
-phoneCards.addEventListener('pointerleave', () => {
-  if (!ignoreCardClick) finishCardGesture();
+phoneCards.addEventListener('pointerleave', event => {
+  if (!ignoreCardClick) finishCardGesture(event);
 });
 phoneCards.addEventListener('click', event => {
   const button = event.target.closest('[data-phone-app]');
   if (!button || (ignoreCardClick && event.detail)) return;
   const id = button.dataset.phoneApp;
+  const from = button.closest('article').querySelector('.phone-card-frame').getBoundingClientRect();
   showPhoneApp(id);
-  phoneApps.get(id).screen.focus({ preventScroll: true });
+  const screen = phoneApps.get(id).screen;
+  screen.focus({ preventScroll: true });
+  animatePhoneSurface(screen, from);
 });
 phoneSwitcher.querySelector('[data-phone-desktop]').addEventListener('click', leavePhoneApp);
 document.addEventListener('keydown', event => {
@@ -162,5 +245,5 @@ document.addEventListener('keydown', event => {
   if (!next) return;
   event.preventDefault();
   next.focus({ preventScroll: true });
-  next.closest('article').scrollIntoView({ block: 'nearest', inline: 'center' });
+  centerPhoneCard(next.closest('article'));
 }, true);
