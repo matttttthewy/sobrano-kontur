@@ -56,7 +56,7 @@ const igPaths = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
   instagramEdits: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M12 4v16"/>'
 };
-const ig = { view: 'home', index: 0, feedY: 0, muted: true, likes: new Set(), saved: new Set(), follows: new Set(), sheet: null };
+const ig = { view: 'home', index: 0, feedY: 0, muted: false, likes: new Set(), saved: new Set(), follows: new Set(), sheet: null };
 let reelView;
 let igToastTimer;
 let sheetReturnFocus;
@@ -143,7 +143,7 @@ function igReel(reel, index) {
     ['menu', 'Другие действия', 'data-ig-extra="options"', '']
   ];
   return `<article class="ig-reel" data-ig-item="${reel.id}" aria-label="Ролик ${index + 1} из ${reelMedia.length}: ${reel.caption}">
-    <video playsinline muted loop preload="none" poster="reels/${reel.id}.jpg" aria-label="${reel.caption}"></video>
+    <video playsinline loop preload="metadata" poster="reels/${reel.id}.jpg" aria-label="${reel.caption}"></video>
     <div class="ig-reel-shade"></div>
     <button type="button" class="ig-reel-tap" data-ig-play aria-label="Приостановить ролик"><span>${igIcon('play')}</span></button>
     <div class="ig-reel-rail">${rail.map(([symbol, label, attr, count]) => `<div>${igButton(symbol, label, attr)}${count ? `<small>${count}</small>` : ''}</div>`).join('')}</div>
@@ -151,8 +151,8 @@ function igReel(reel, index) {
       <div class="ig-reel-author">${igAvatar(reel.avatar)}<div><strong>${reel.author}</strong><small>♫ Оригинальная аудиодорожка</small></div><button type="button" data-ig-follow aria-pressed="false">Подписаться</button></div>
       <p>${reel.caption}</p>
     </div>
-    <div class="ig-reel-progress" aria-hidden="true"><span></span></div>
-    <button class="ig-icon ig-reel-sound" type="button" data-ig-sound aria-label="Включить звук">${igIcon('mute')}</button>
+    <input class="ig-reel-progress" type="range" min="0" max="0" step="any" value="0" aria-label="Перемотка ролика" disabled>
+    <button class="ig-icon ig-reel-sound" type="button" data-ig-sound aria-label="${ig.muted ? 'Включить звук' : 'Выключить звук'}">${igIcon(ig.muted ? 'mute' : 'sound')}</button>
   </article>`;
 }
 
@@ -234,24 +234,29 @@ function setupIgReels() {
   let drag;
   let blockTap = false;
   let scrollingTo = null;
+  let playAttempt = 0;
   const videoUrls = new Set();
 
   function paintSound(slide) {
     const button = slide.querySelector('[data-ig-sound]');
-    button.setAttribute('aria-label', ig.muted ? 'Включить звук' : 'Выключить звук');
-    button.innerHTML = igIcon(ig.muted ? 'mute' : 'sound');
+    const muted = slide.querySelector('video').muted;
+    button.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
+    button.innerHTML = igIcon(muted ? 'mute' : 'sound');
   }
 
   function playCurrent() {
     if (focused === -1 || instagram.hidden || ig.sheet || document.hidden) return;
-    const video = slides[focused].querySelector('video');
-    video.play().catch(() => {
-      if (!video.muted && video.paused && slides[focused]?.contains(video)) {
-        ig.muted = true;
-        video.muted = true;
-        paintSound(slides[focused]);
-        video.play().catch(() => {});
-      }
+    const slide = slides[focused];
+    const video = slide.querySelector('video');
+    const attempt = ++playAttempt;
+    video.muted = ig.muted;
+    paintSound(slide);
+    video.play().catch(error => {
+      if (error.name !== 'NotAllowedError' || attempt !== playAttempt || events.signal.aborted
+        || instagram.hidden || slide !== slides[focused] || ig.muted || !video.paused) return;
+      video.muted = true;
+      paintSound(slide);
+      video.play().catch(() => {});
     });
   }
 
@@ -280,6 +285,7 @@ function setupIgReels() {
 
   function select(index) {
     if (focused === index) return;
+    playAttempt++;
     focused = index;
     ig.index = index;
     const cue = reelCue;
@@ -362,6 +368,7 @@ function setupIgReels() {
     if (blockTap) { event.preventDefault(); event.stopPropagation(); }
   }, { ...options, capture: true });
   list.addEventListener('keydown', event => {
+    if (event.target.matches('.ig-reel-progress')) return;
     let shift = 0;
     if (['ArrowDown', 'PageDown'].includes(event.key)) shift = 1;
     if (['ArrowUp', 'PageUp'].includes(event.key)) shift = -1;
@@ -378,15 +385,36 @@ function setupIgReels() {
   slides.forEach(slide => {
     const video = slide.querySelector('video');
     const button = slide.querySelector('[data-ig-play]');
-    const progress = slide.querySelector('.ig-reel-progress span');
+    const progress = slide.querySelector('.ig-reel-progress');
     function updatePlay() {
       button.setAttribute('aria-label', video.paused ? 'Воспроизвести ролик' : 'Приостановить ролик');
       button.classList.toggle('paused', video.paused);
     }
     for (const event of ['play', 'pause', 'error']) video.addEventListener(event, updatePlay, options);
-    video.addEventListener('timeupdate', () => {
-      progress.style.width = `${Number.isFinite(video.duration) ? video.currentTime / video.duration * 100 : 0}%`;
+    function paintProgress() {
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      progress.disabled = duration <= 0;
+      progress.max = String(duration);
+      progress.value = String(video.currentTime);
+      progress.style.setProperty('--ig-played', `${duration ? video.currentTime / duration * 100 : 0}%`);
+      progress.setAttribute('aria-valuetext', `${voiceTime(Math.floor(video.currentTime))} из ${voiceTime(Math.floor(duration))}`);
+    }
+    for (const event of ['loadedmetadata', 'durationchange', 'timeupdate', 'seeking', 'emptied']) {
+      video.addEventListener(event, paintProgress, options);
+    }
+    function seek(seconds) {
+      if (progress.disabled) return;
+      video.currentTime = Math.max(0, Math.min(video.duration, seconds));
+      paintProgress();
+    }
+    progress.addEventListener('input', () => seek(progress.valueAsNumber), options);
+    progress.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const forward = event.key === 'ArrowRight' || event.key === 'ArrowUp';
+      seek(video.currentTime + (forward ? 5 : -5));
     }, options);
+    updatePlay();
   });
 
   function togglePlay() {
@@ -396,15 +424,19 @@ function setupIgReels() {
   }
 
   function toggleSound() {
-    ig.muted = !ig.muted;
     const slide = slides[focused];
     const video = slide.querySelector('video');
+    ig.muted = !video.muted;
+    playAttempt++;
     video.muted = ig.muted;
     paintSound(slide);
-    if (video.paused) playCurrent();
+    if (!ig.muted) playCurrent();
   }
 
-  function pause() { slides[focused]?.querySelector('video').pause(); }
+  function pause() {
+    playAttempt++;
+    slides[focused]?.querySelector('video').pause();
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   }, options);

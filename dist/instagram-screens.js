@@ -150,7 +150,10 @@ function igSheetMenu(type, reel) {
   };
   const group = (...rows) => `<div class="ig-option-group">${rows.join('')}</div>`;
   if (type === 'profile-menu') return `<h2>Профиль</h2>${group(row('bookmark','Сохранённое','saved'),row('reels','Твои ролики','profile-reels'))}`;
-  if (type === 'loop') return `<h2>Воспроизведение</h2>${group(row('play','Продолжить воспроизведение','play'),row('sound',ig.muted ? 'Включить звук' : 'Выключить звук','sound'))}`;
+  if (type === 'loop') {
+    const muted = instagram.querySelector('.ig-reel:not([inert]) video')?.muted ?? ig.muted;
+    return `<h2>Воспроизведение</h2>${group(row('play','Продолжить воспроизведение','play'),row(muted ? 'mute' : 'sound',muted ? 'Включить звук' : 'Выключить звук','sound'))}`;
+  }
   return group('<h2>Создано с помощью Edits</h2>',row('repost','Ремикс и цепочка','remix'),row('reels','Использовать как шаблон','template'),
     `<button type="button" data-ig-option="sound">${igAvatar(reel.avatar)}<span>Оригинальное аудио · ${reel.author}<small>Аудио</small></span></button>`,
     row('instagramEdits','Установить Edits','edits'))
