@@ -26,7 +26,7 @@ function igSearchField(label, attrs, value = '') {
 function igMediaGrid(items, showViews = false) {
   return items.length ? items.map(({ reel, src, count }) => `<button type="button" class="ig-media-tile" data-open-reel="${reel.id}"
     aria-label="Открыть Reels: ${escapeHtml(reel.caption)}"><img src="${src || `reels/${reel.id}.jpg`}" alt="" loading="lazy">
-    ${showViews ? `<span>${igIcon('view')} ${count || reel.likes}</span>` : `<i>${igIcon('collections')}</i>`}</button>`).join('')
+    ${showViews ? `<span>${igIcon('view')} ${count || igCountFormatter.format(reel.likes)}</span>` : `<i>${igIcon('collections')}</i>`}</button>`).join('')
     : '<p class="ig-grid-empty">Здесь пока пусто</p>';
 }
 

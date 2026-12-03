@@ -3,12 +3,12 @@
 const instagram = document.querySelector('#instagram');
 const instagramLauncher = document.querySelector('.instagram-launcher');
 const reelMedia = [
-  { id: 'night-out', author: 'lena.in.motion', caption: 'Когда наконец все собрались вместе ✨', avatar: 'lena', likes: '1 127', comments: '16', shares: '42', saved: '31' },
-  { id: 'no-gossip', author: 'misha.frames', caption: '«Меня это не касается» — и всё же…', avatar: 'misha', likes: '632', comments: '21', shares: '59', saved: '27' },
-  { id: 'dinner-moment', author: 'dasha.daily', caption: 'Вечер, который хочется сохранить.', avatar: 'dasha', likes: '824', comments: '12', shares: '38', saved: '22' },
-  { id: 'video-ideas', author: 'studio.motion', caption: 'Как рождаются идеи для коротких видео', avatar: 'oleg', likes: '2 841', comments: '34', shares: '128', saved: '76' },
-  { id: 'claude-youtube', author: 'ai.notes', caption: 'Claude смотрит YouTube. Ещё один способ работать с видео.', avatar: 'misha', likes: '3 480', comments: '45', shares: '138', saved: '207' },
-  { id: 'claude-code', author: 'studio.motion', caption: 'Что можно собрать с помощью Claude Code', avatar: 'oleg', likes: '1 946', comments: '38', shares: '191', saved: '264' }
+  { id: 'night-out', author: 'lena.in.motion', caption: 'Когда наконец все собрались вместе ✨', avatar: 'lena', likes: 1127, comments: '16', shares: '42', saved: '31' },
+  { id: 'no-gossip', author: 'misha.frames', caption: '«Меня это не касается» — и всё же…', avatar: 'misha', likes: 632, comments: '21', shares: '59', saved: '27' },
+  { id: 'dinner-moment', author: 'dasha.daily', caption: 'Вечер, который хочется сохранить.', avatar: 'dasha', likes: 824, comments: '12', shares: '38', saved: '22' },
+  { id: 'video-ideas', author: 'studio.motion', caption: 'Как рождаются идеи для коротких видео', avatar: 'oleg', likes: 2841, comments: '34', shares: '128', saved: '76' },
+  { id: 'claude-youtube', author: 'ai.notes', caption: 'Claude смотрит YouTube. Ещё один способ работать с видео.', avatar: 'misha', likes: 3480, comments: '45', shares: '138', saved: '207' },
+  { id: 'claude-code', author: 'studio.motion', caption: 'Что можно собрать с помощью Claude Code', avatar: 'oleg', likes: 1946, comments: '38', shares: '191', saved: '264' }
 ];
 const igStoryPeople = [
   ['Моя история', 'misha'], ['studio.motion', 'oleg'], ['lena.in.motion', 'lena'],
@@ -57,6 +57,7 @@ const igPaths = {
   instagramEdits: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M12 4v16"/>'
 };
 const ig = { view: 'home', index: 0, feedY: 0, muted: false, likes: new Set(), saved: new Set(), follows: new Set(), sheet: null };
+const igCountFormatter = new Intl.NumberFormat('ru-RU');
 let reelView;
 let igToastTimer;
 let sheetReturnFocus;
@@ -76,6 +77,10 @@ function igButton(name, label, data = '') {
 
 function reelIndex(id) {
   return reelMedia.findIndex(reel => reel.id === id);
+}
+
+function igLikeCount(reel) {
+  return igCountFormatter.format(reel.likes + Number(ig.likes.has(reel.id)));
 }
 
 function reelLink(reel, time = 0) {
@@ -120,7 +125,7 @@ function igPost(reelId, hero = false) {
     <button class="ig-feed-media${hero ? ' featured' : ''}" type="button" data-open-reel="${reel.id}" aria-label="Открыть Reels: ${reel.caption}">
       <img src="reels/${reel.id}.jpg" loading="${hero ? 'eager' : 'lazy'}" alt="">
       ${hero ? '<span class="ig-featured-copy">Один вечер<br>с друзьями</span>' : `<span class="ig-feed-play">${igIcon('play')}</span>`}</button>
-    <div class="ig-post-actions">${igButton('heart', 'Нравится', 'data-ig-react="like" aria-pressed="false"')}<span>${reel.likes}</span>${igButton('comment', 'Комментарии', 'data-ig-extra="comments"')}
+    <div class="ig-post-actions">${igButton('heart', 'Нравится', 'data-ig-react="like" aria-pressed="false"')}<span data-ig-like-count aria-live="polite">${igLikeCount(reel)}</span>${igButton('comment', 'Комментарии', 'data-ig-extra="comments"')}
       ${igButton('repost', 'Репост', 'data-ig-react="repost" aria-pressed="false"')}${igButton('inbox', 'Поделиться', 'data-ig-share')}${igButton('bookmark', 'Сохранить', 'data-ig-react="save" aria-pressed="false"')}</div>
     <div class="ig-post-caption"><strong>${reel.author}</strong> ${reel.caption}<small>${hero ? '2 часа назад' : 'Вчера'}</small></div>
   </article>`;
@@ -135,7 +140,7 @@ function igFeed() {
 
 function igReel(reel, index) {
   const rail = [
-    ['heart', 'Нравится', 'data-ig-react="like" aria-pressed="false"', reel.likes],
+    ['heart', 'Нравится', 'data-ig-react="like" aria-pressed="false"', igLikeCount(reel)],
     ['comment', 'Комментарии', 'data-ig-extra="comments"', reel.comments],
     ['repost', 'Репост', 'data-ig-react="repost" aria-pressed="false"', ''],
     ['inbox', 'Поделиться', 'data-ig-share', reel.shares],
@@ -146,7 +151,10 @@ function igReel(reel, index) {
     <video playsinline loop preload="metadata" poster="reels/${reel.id}.jpg" aria-label="${reel.caption}"></video>
     <div class="ig-reel-shade"></div>
     <button type="button" class="ig-reel-tap" data-ig-play aria-label="Приостановить ролик"><span>${igIcon('play')}</span></button>
-    <div class="ig-reel-rail">${rail.map(([symbol, label, attr, count]) => `<div>${igButton(symbol, label, attr)}${count ? `<small>${count}</small>` : ''}</div>`).join('')}</div>
+    <div class="ig-reel-rail">${rail.map(([symbol, label, attr, count]) => {
+      const likeCountAttrs = symbol === 'heart' ? ' data-ig-like-count aria-live="polite"' : '';
+      return `<div>${igButton(symbol, label, attr)}${count ? `<small${likeCountAttrs}>${count}</small>` : ''}</div>`;
+    }).join('')}</div>
     <div class="ig-reel-caption">
       <div class="ig-reel-author">${igAvatar(reel.avatar)}<div><strong>${reel.author}</strong><small>♫ Оригинальная аудиодорожка</small></div><button type="button" data-ig-follow aria-pressed="false">Подписаться</button></div>
       <p>${reel.caption}</p>
@@ -173,6 +181,11 @@ function paintIgControls() {
     for (const [action, values] of [['like', ig.likes], ['save', ig.saved], ['repost', igScreenState.reposted]]) {
       const button = item.querySelector(`[data-ig-react="${action}"]`);
       button?.setAttribute('aria-pressed', String(values.has(id)));
+    }
+    const counter = item.querySelector('[data-ig-like-count]');
+    if (counter) {
+      const count = igLikeCount(reelMedia[reelIndex(id)]);
+      if (counter.textContent !== count) counter.textContent = count;
     }
     const follow = item.querySelector('[data-ig-follow]');
     if (follow) {

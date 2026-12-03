@@ -33,7 +33,7 @@ const threads = [
   { id: 'walk', name: 'Куда идём в субботу', avatar: 'ВС', color: '#d4c68e', folders: ['groups'], subtitle: '5 участников', time: '10:25', sender: 'Миша', preview: 'Давайте начнём с набережной' },
   { id: 'notes', name: 'Заметки о продуктах', avatar: 'ЗП', color: '#c0a3d8', folders: ['channels', 'projects'], subtitle: 'канал', time: '09:45', preview: 'Три вопроса для первого интервью с пользователем', unread: 9, muted: true },
   { id: 'anna', name: 'Аня Сергеева', avatar: 'АС', color: '#b7cca3', folders: ['personal'], time: '09:22', preview: 'Спасибо, увидимся!', sent: true },
-  { id: 'durov', name: 'Павел Дуров', avatar: 'ПД', avatarSrc: 'avatars/durov.jpg', color: '#5897c8', folders: [], time: 'вчера', preview: demoVoiceSummary, media: 'voice', keepAtEnd: true }
+  { id: 'durov', name: 'Павел Дуров', avatar: 'ПД', avatarSrc: 'avatars/durov.jpg', color: '#5897c8', folders: [], time: 'вчера', preview: demoVoiceSummary, media: 'voice', unread: 1, keepAtEnd: true }
 ];
 
 const sections = [['calls', 'Звонки'], ['news', 'Новости'], ['chats', 'Чаты'], ['settings', 'Настройки']];
