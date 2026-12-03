@@ -151,7 +151,7 @@
 .ig-share-tray svg { width: 1.43em; height: 1.43em; }
 .ig-share-feedback { color: #ececf4; font-size: .78em; padding: .25em 0 .55em; text-align: center; }
 .ig-share-feedback input { width: 100%; border: 0; border-radius: .4em; background: #363943; padding: .35em; }
-.msg-reel-link { color: #bfd0ff; font-weight: 650; text-underline-offset: .15em; }
+.msg-reel-link { display: inline-block; max-width: 100%; color: #bfd0ff; font-weight: 650; text-underline-offset: .15em; }
 .msg-bubble:not(.sent) .msg-reel-link { color: #88adff; }
 @keyframes ig-show-sheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .ig-app * { animation: none !important; scroll-behavior: auto !important; } }
