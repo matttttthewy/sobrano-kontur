@@ -177,7 +177,7 @@ function statusBar() {return '<div class="msg-status"><span>9:41</span><div clas
 function render(focusThread) {
  closeConversation();
  const page={chats:listPage,calls:callsPage,news:newsPage,settings:settingsPage,contacts:contactsPage}[model.section];
- phoneMessenger.innerHTML=statusBar()+(model.thread?threadPage():page()+bottomMenu())+'<button class="msg-home" data-action="home" aria-label="Выйти на рабочий стол"><span></span></button>';
+ phoneMessenger.innerHTML=statusBar()+(model.thread?threadPage():page()+bottomMenu());
  if (phoneMessenger.querySelector('.msg-composer')) activeConversation = mountConversation(model.thread);
  const scroller=phoneMessenger.querySelector('.msg-scroll');
  if(scroller){scroller.scrollTop=model.savedScroll[model.section+':'+model.folder]||0;scroller.addEventListener('scroll',()=>{phoneMessenger.classList.toggle('scrolled',scroller.scrollTop>10);model.savedScroll[model.section+':'+model.folder]=scroller.scrollTop;},{passive:true});phoneMessenger.classList.toggle('scrolled',scroller.scrollTop>10);}
@@ -185,7 +185,7 @@ function render(focusThread) {
  const focus=focusThread?phoneMessenger.querySelector('[data-thread="'+focusThread+'"]'):phoneMessenger.querySelector('h2');focus?.focus({preventScroll:true});
 }
 function revealFolder(button) {const rail=button.parentElement;rail.scrollLeft=Math.max(0,button.offsetLeft-(rail.clientWidth-button.offsetWidth)/2);}
-function goHome(){closeConversation();phoneMessenger.hidden=true;launcher.hidden=false;instagramLauncher.hidden=false;photosLauncher.hidden=false;launcher.setAttribute('aria-expanded','false');launcher.focus({preventScroll:true});}
+function goHome(){leavePhoneApp();}
 function showList(){const id=model.thread?.id;model.thread=null;render(id);}
 function switchFolder(folder,direction=0){
  if(folder===model.folder)return;
@@ -215,7 +215,9 @@ function settingsModal(id){
  'settings-search':['Настройки','<div class="sheet-list">'+[['notifications','Уведомления и звуки'],['privacy','Конфиденциальность'],['folders','Папки с чатами'],['appearance','Оформление']].map(([id,label])=>'<button data-modal="'+id+'">'+label+'<span>›</span></button>').join('')+'</div>']
  };if(content[id])openModal(...content[id]);
 }
-launcher.addEventListener('click',()=>{Object.assign(model,{section:'chats',thread:null,folder:'all',query:'',editing:false,savedScroll:{}});launcher.hidden=true;instagramLauncher.hidden=true;photosLauncher.hidden=true;launcher.setAttribute('aria-expanded','true');phoneMessenger.hidden=false;render();});
+launcher.addEventListener('click',()=>{showPhoneApp('messenger');if(!phoneMessenger.firstElementChild)render();else phoneMessenger.focus({preventScroll:true});});
+phoneMessenger.addEventListener('phone-suspend',()=>{phoneMessenger.querySelectorAll('audio,video').forEach(player=>player.pause());});
+phoneMessenger.addEventListener('phone-resume',()=>{refreshConversationView(new Set(threads.map(thread=>thread.id)));});
 phoneMessenger.addEventListener('click',event=>{
  const button=event.target.closest('button');if(!button)return;if(Date.now()<suppressClickUntil){event.preventDefault();return;}const d=button.dataset;
  if(d.section){model.section=d.section;model.thread=null;model.query='';model.editing=false;render();}
@@ -230,7 +232,6 @@ phoneMessenger.addEventListener('click',event=>{
  if(d.color){phoneMessenger.style.setProperty('--blue',d.color);phoneMessenger.querySelector('.msg-modal')?.remove();}
  if(d.photo){model.photo=d.photo;render();}
  if(d.settingsFolder){model.section='chats';model.folder=d.settingsFolder;model.query='';render();}
- if(d.action==='home')goHome();
  if(d.action==='list')showList();
  if(d.action==='edit'){model.editing=!model.editing;render();}
  if(d.action==='read'){threads.forEach(t=>t.unread=0);model.editing=false;render();}

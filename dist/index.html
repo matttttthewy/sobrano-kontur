@@ -5,16 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fafafa">
   <title>Собрано</title>
-  <link rel="stylesheet" href="style.css?v=20">
-  <link rel="stylesheet" href="instagram.css?v=21">
-  <link rel="stylesheet" href="scenario.css?v=17">
+  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="instagram.css?v=22">
+  <link rel="stylesheet" href="scenario.css?v=22">
+  <script src="phone-shell.js?v=22" defer></script>
   <script src="voice.js?v=17" defer></script>
-  <script src="messenger.js?v=18" defer></script>
+  <script src="messenger.js?v=22" defer></script>
   <script src="conversation.js?v=17" defer></script>
   <script src="message-actions.js?v=17" defer></script>
-  <script src="instagram.js?v=19" defer></script>
+  <script src="instagram-screens.js?v=22" defer></script>
+  <script src="instagram.js?v=22" defer></script>
   <script src="bot.js?v=19" defer></script>
-  <script src="photos.js?v=17" defer></script>
+  <script src="photos.js?v=22" defer></script>
   <script src="phone-view.js?v=18" defer></script>
 </head>
 <body>
@@ -36,9 +38,14 @@
         <button class="telegram-launcher" type="button" aria-label="Открыть Telegram" aria-controls="messenger" aria-expanded="false"></button>
         <button class="instagram-launcher" type="button" aria-label="Открыть Instagram" aria-controls="instagram" aria-expanded="false"></button>
         <button class="photos-launcher" type="button" aria-label="Открыть Фото" aria-controls="photos" aria-expanded="false"></button>
-        <section id="photos" class="photos-app" aria-label="Фото" hidden></section>
-        <section id="instagram" class="ig-app" aria-label="Прототип Instagram" hidden></section>
-        <section id="messenger" class="messenger" aria-label="Демонстрационный мессенджер" hidden></section>
+        <section id="photos" class="photos-app phone-app" aria-label="Фото" tabindex="-1" hidden></section>
+        <section id="instagram" class="ig-app phone-app" aria-label="Прототип Instagram" tabindex="-1" hidden></section>
+        <section id="messenger" class="messenger phone-app" aria-label="Демонстрационный мессенджер" tabindex="-1" hidden></section>
+        <section class="phone-switcher" aria-label="Недавние приложения" hidden>
+          <div class="phone-recent-list" aria-label="Карточки приложений"></div>
+          <button type="button" class="phone-desktop-button" data-phone-desktop>На рабочий стол</button>
+        </section>
+        <button type="button" class="phone-system-bar" aria-label="Выйти на рабочий стол" title="Двойной щелчок — рабочий стол. Смахивание вверх — недавние приложения."><span></span></button>
       </div>
     </div>
   </main>

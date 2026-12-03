@@ -230,6 +230,108 @@ h1 em {
   box-shadow: 0 0 0 .95cqw #080808;
 }
 
+.phone-app {
+  outline: none;
+  transform: translateY(calc(var(--phone-lift, 0) * -10%)) scale(calc(1 - var(--phone-lift, 0) * .14));
+}
+
+.phone-system-bar {
+  position: absolute;
+  z-index: 60;
+  inset: auto 26% 2.12%;
+  display: grid;
+  place-items: center;
+  height: max(16px, 4.7cqw);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.phone-system-bar span {
+  width: 67%;
+  height: max(3px, .7cqw);
+  border-radius: 2rem;
+  background: #fffe;
+  box-shadow: 0 1px 5px #0008;
+}
+
+.phone-system-bar:focus-visible { outline: 2px solid #fff; border-radius: 2rem; }
+.phone-switcher[hidden] { display: none; }
+.phone-switcher {
+  position: absolute;
+  inset: 2.45% 4.85% 2.12% 5.13%;
+  z-index: 55;
+  overflow: hidden;
+  border-radius: 15% / 7.4%;
+  color: #fff;
+  background: #090c17b8;
+  -webkit-backdrop-filter: blur(14px) saturate(.8);
+  backdrop-filter: blur(14px) saturate(.8);
+  font: 500 3.6cqw/1.26 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  animation: phone-switch-in .22s ease-out;
+}
+@keyframes phone-switch-in { from { opacity: 0; transform: scale(1.045); } }
+.phone-recent-list {
+  position: absolute;
+  inset: 6% 0 11%;
+  display: flex;
+  align-items: center;
+  gap: 5%;
+  padding: 0 11%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+}
+.phone-recent-list.phone-cards-dragging { scroll-snap-type: none; cursor: grabbing; }
+.phone-recent-card { position: relative; flex: 0 0 100%; scroll-snap-align: center; min-width: 0; }
+.phone-card-name { display: flex; align-items: center; gap: .45em; margin: 0 .25em .48em; text-shadow: 0 1px 3px #000b; }
+.phone-card-name span { display: grid; place-items: center; width: 1.55em; height: 1.55em; border-radius: .4em; background: #197bb8; }
+.phone-card-name [data-phone-icon="instagram"] { background: linear-gradient(135deg,#6823c6,#e34179,#ed952f); }
+.phone-card-name [data-phone-icon="photos"] { background: #fff; color: #e56080; }
+.phone-card-frame {
+  position: relative;
+  aspect-ratio: 1552 / 3300;
+  overflow: hidden;
+  border-radius: 12% / 6%;
+  background: #080a0c;
+  box-shadow: 0 .4em 1.3em #0007;
+}
+.phone-card-frame > .phone-card-screen {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: calc(100% / .78);
+  height: calc(100% / .78);
+  border-radius: 0;
+  transform-origin: top left;
+  transform: scale(.78);
+}
+.phone-card-open { position: absolute; inset: 0; width: 100%; border: 0; border-radius: 1em; background: transparent; color: inherit; cursor: pointer; }
+.phone-card-open:focus-visible, .phone-desktop-button:focus-visible { outline: 2px solid white; outline-offset: -2px; }
+.phone-desktop-button {
+  position: absolute;
+  z-index: 1;
+  inset: auto auto 5.5% 50%;
+  transform: translateX(-50%);
+  border: 1px solid #ffffff3b;
+  border-radius: 2em;
+  padding: .5em .9em;
+  background: #151722ca;
+  color: #fff;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-switcher { animation: none; }
+  .phone-app, .phone-card-frame > .phone-card-screen { transition: none; }
+}
+
 .telegram-launcher {
   position: absolute;
   left: 52.75%;
@@ -306,7 +408,6 @@ h1 em {
 .msg-nav{position:absolute;z-index:15;bottom:1.25em;left:5%;right:5%;height:3.85em;display:flex;padding:.15em .2em}
 .msg-nav button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;gap:.1em;border-radius:4em}
 .msg-nav button>.icon{width:1.6em;height:1.6em;margin-top:.15em}.msg-nav button>span:last-child{font-size:.68em;white-space:nowrap;letter-spacing:.01em}.msg-nav button[aria-current=page]{background:#000b;color:var(--blue)}.msg-nav-count{position:absolute;right:8%;top:.1em;background:#f04d50;color:white;font-size:.75em;line-height:1.4;padding:0 .4em;border-radius:2em}
-.msg-home{position:absolute;z-index:30;bottom:0;left:25%;width:50%;height:1em;display:flex;justify-content:center;align-items:center}.msg-home>span{width:65%;height:.23em;background:#fff;border-radius:2em;opacity:.85}
 .msg-edit-actions{padding:.5em 1em;text-align:right;color:var(--blue)}.msg-empty{text-align:center;color:var(--muted);padding:3em 1em!important}.msg-sr{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .msg-label{font-size:.8em;font-weight:400;color:var(--muted);padding:.5em 1.2em!important}
 .msg-segment{display:flex;padding:.15em;flex:none;height:2.65em;align-items:stretch}.msg-segment button{border-radius:3em;padding:0 1em;white-space:nowrap;font-size:.95em;font-weight:500}.msg-segment button[aria-pressed=true]{background:#050505bf}

@@ -15,7 +15,7 @@ const igStoryPeople = [
   ['dasha.daily', 'dasha'], ['misha.frames', 'misha']
 ];
 const igRecipients = [['Александр', 'oleg'], ['Даша', 'dasha'], ['Лена', 'lena'], ['Миша', 'misha'], ['Студия', 'oleg'], ['Заметки', 'lena']];
-const igSections = { home: 'Главная', reels: 'Reels', inbox: 'Сообщения', search: 'Поиск', profile: 'Профиль', create: 'Создать', activity: 'Уведомления', friends: 'Друзья', story: 'Истории' };
+const igSections = { home: 'Главная', reels: 'Reels', inbox: 'Сообщения', search: 'Поиск', saved: 'Сохранённое', profile: 'Профиль', create: 'Создать', activity: 'Уведомления', friends: 'Друзья', story: 'Истории' };
 const igPaths = {
   home: '<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2Z"/>',
   reels: '<rect x="3" y="3" width="18" height="18" rx="5"/><path class="ig-play-cut" fill="currentColor" stroke="none" d="m10 7.5 6 4.5-6 4.5Z"/>',
@@ -34,7 +34,27 @@ const igPaths = {
   plus: '<path d="M12 4v16M4 12h16"/>',
   check: '<path d="m5 12 4 4 10-10"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
-  play: '<path fill="currentColor" stroke="none" d="m8 4 13 8L8 20Z"/>'
+  play: '<path fill="currentColor" stroke="none" d="m8 4 13 8L8 20Z"/>',
+  filter: '<path d="M3 6h18M6 12h12m-9 6h6"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 5-4 3 2 4-5 6 6"/>',
+  collections: '<rect x="4" y="7" width="16" height="14" rx="2"/><path d="M6 4h12M8 1h8"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  chevronLeft: '<path d="m15 5-7 7 7 7"/>',
+  chat: '<path d="M21 11a9 8 0 0 1-9 8H5l-3 2 1-6a9 8 0 1 1 18-4Z" fill="currentColor"/>',
+  mail: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
+  airdrop: '<path d="M5 18a10 10 0 1 1 14 0m-11-3a6 6 0 1 1 8 0m-6-3a2.5 2.5 0 1 1 4 0m-2 2 4 7H8Z"/>',
+  copy: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
+  print: '<path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h1"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14a4 4 0 0 0 8 0m-7-5h.02m6 0h.02"/>',
+  compose: '<path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6m-2-10 3 3-9 9-4 1 1-4Z"/>',
+  threads: '<path d="M19 8c-1-3-3-5-7-5-5 0-8 3-8 9s3 9 8 9c4 0 7-2 7-5 0-3-3-4-6-4s-4 1-4 3c0 3 6 3 6-1V9c0-3-3-4-5-2"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  grid: '<path d="M3 3h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 10h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4zM3 17h4v4H3zm7 0h4v4h-4zm7 0h4v4h-4z" fill="currentColor" stroke="none"/>',
+  tagged: '<rect x="3" y="5" width="18" height="16" rx="3"/><circle cx="12" cy="10" r="2"/><path d="M7 19c0-5 10-5 10 0"/>',
+  report: '<path d="M4 3h16v13h-5l-3 4-3-4H4zM12 6v4m0 3h.01"/>',
+  view: '<path d="M2 14a11 11 0 0 1 20 0"/><circle cx="12" cy="14" r="3" fill="currentColor"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+  instagramEdits: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M12 4v16"/>'
 };
 const ig = { view: 'home', index: 0, feedY: 0, muted: true, likes: new Set(), saved: new Set(), follows: new Set(), sheet: null };
 let reelView;
@@ -84,31 +104,31 @@ function igStatus() {
 
 function igNav() {
   return `<nav class="ig-nav" aria-label="Разделы Instagram">${['home', 'reels', 'inbox', 'search', 'profile'].map(page =>
-    `<button type="button" data-ig-page="${page}" aria-label="${igSections[page]}"${page === ig.view ? ' aria-current="page"' : ''}>
-      ${page === 'profile' ? igAvatar('misha') : igIcon(page)}</button>`).join('')}</nav>`;
+    `<button type="button" data-ig-page="${page}" aria-label="${igSections[page]}"${page === ig.view || page === 'search' && ig.view === 'saved' ? ' aria-current="page"' : ''}>
+      ${page === 'profile' ? igAvatar('misha') : igIcon(page)}${page === 'inbox' ? '<i aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>`;
 }
 
 function igStories() {
   return `<div class="ig-stories" aria-label="Истории">${igStoryPeople.map(([label, avatar], index) =>
-    `<button type="button" data-ig-page="story"><span class="ig-story-ring${index === 0 ? ' self' : ''}">${igAvatar(avatar)}${index === 0 ? '<i>+</i>' : ''}</span><small>${label}</small></button>`).join('')}</div>`;
+    `<button type="button" data-ig-page="story"><span class="ig-story-ring${index === 0 ? ' self' : ''}">${igAvatar(avatar)}${index === 0 ? '<i>+</i>' : ''}</span><small>${index === 0 ? 'Ваша история' : label}</small></button>`).join('')}</div>`;
 }
 
 function igPost(reelId, hero = false) {
   const reel = reelMedia[reelIndex(reelId)];
   return `<article class="ig-post" data-ig-item="${reel.id}">
-    <header>${igAvatar(reel.avatar)}<span><strong>${reel.author}</strong><small>${hero ? 'Новые моменты' : 'Рекомендации для вас'}</small></span>${igButton('more', 'Другие действия', 'data-ig-page="activity"')}</header>
+    <header>${igAvatar(reel.avatar)}<span><strong>${reel.author}${hero ? ' и ещё 2' : ''}</strong><small>♫ ${hero ? 'Оригинальное аудио' : 'Рекомендации для вас'}</small></span>${igButton('menu', 'Другие действия', 'data-ig-extra="options"')}</header>
     <button class="ig-feed-media${hero ? ' featured' : ''}" type="button" data-open-reel="${reel.id}" aria-label="Открыть Reels: ${reel.caption}">
       <img src="reels/${reel.id}.jpg" loading="${hero ? 'eager' : 'lazy'}" alt="">
       ${hero ? '<span class="ig-featured-copy">Один вечер<br>с друзьями</span>' : `<span class="ig-feed-play">${igIcon('play')}</span>`}</button>
-    <div class="ig-post-actions">${igButton('heart', 'Нравится', 'data-ig-react="like" aria-pressed="false"')}<span>${reel.likes}</span>${igButton('comment', 'Комментарии', 'data-ig-page="activity"')}
-      ${igButton('repost', 'Репост', 'data-ig-page="activity"')}${igButton('inbox', 'Поделиться', 'data-ig-share')}${igButton('bookmark', 'Сохранить', 'data-ig-react="save" aria-pressed="false"')}</div>
+    <div class="ig-post-actions">${igButton('heart', 'Нравится', 'data-ig-react="like" aria-pressed="false"')}<span>${reel.likes}</span>${igButton('comment', 'Комментарии', 'data-ig-extra="comments"')}
+      ${igButton('repost', 'Репост', 'data-ig-react="repost" aria-pressed="false"')}${igButton('inbox', 'Поделиться', 'data-ig-share')}${igButton('bookmark', 'Сохранить', 'data-ig-react="save" aria-pressed="false"')}</div>
     <div class="ig-post-caption"><strong>${reel.author}</strong> ${reel.caption}<small>${hero ? '2 часа назад' : 'Вчера'}</small></div>
   </article>`;
 }
 
 function igFeed() {
   return `<header class="ig-top ig-feed-top">${igButton('plus', 'Создать', 'data-ig-page="create"')}
-    <div class="ig-wordmark"><img src="reels/instagram-wordmark.svg" alt="Instagram">${igIcon('down')}</div>
+    <div class="ig-wordmark"><img src="reels/instagram-wordmark.svg" alt="Instagram"></div>
     <div class="ig-incoming">${igButton('heart', 'Уведомления', 'data-ig-page="activity"')}<i></i></div></header>
     <div class="ig-feed-scroll">${igStories()}${igPost('dinner-moment', true)}${igPost('claude-youtube')}${igPost('video-ideas')}</div>`;
 }
@@ -116,11 +136,11 @@ function igFeed() {
 function igReel(reel, index) {
   const rail = [
     ['heart', 'Нравится', 'data-ig-react="like" aria-pressed="false"', reel.likes],
-    ['comment', 'Комментарии', 'data-ig-page="activity"', reel.comments],
-    ['repost', 'Репост', 'data-ig-page="activity"', ''],
+    ['comment', 'Комментарии', 'data-ig-extra="comments"', reel.comments],
+    ['repost', 'Репост', 'data-ig-react="repost" aria-pressed="false"', ''],
     ['inbox', 'Поделиться', 'data-ig-share', reel.shares],
     ['bookmark', 'Сохранить', 'data-ig-react="save" aria-pressed="false"', reel.saved],
-    ['more', 'Другие действия', 'data-ig-page="activity"', '']
+    ['menu', 'Другие действия', 'data-ig-extra="options"', '']
   ];
   return `<article class="ig-reel" data-ig-item="${reel.id}" aria-label="Ролик ${index + 1} из ${reelMedia.length}: ${reel.caption}">
     <video playsinline muted loop preload="none" poster="reels/${reel.id}.jpg" aria-label="${reel.caption}"></video>
@@ -150,7 +170,7 @@ function igDemo() {
 function paintIgControls() {
   instagram.querySelectorAll('[data-ig-item]').forEach(item => {
     const { igItem: id } = item.dataset;
-    for (const [action, values] of [['like', ig.likes], ['save', ig.saved]]) {
+    for (const [action, values] of [['like', ig.likes], ['save', ig.saved], ['repost', igScreenState.reposted]]) {
       const button = item.querySelector(`[data-ig-react="${action}"]`);
       button?.setAttribute('aria-pressed', String(values.has(id)));
     }
@@ -167,8 +187,8 @@ function renderInstagram() {
   reelView?.dispose();
   reelView = null;
   instagram.dataset.view = ig.view;
-  instagram.innerHTML = `${igStatus()}${ig.view === 'home' ? igFeed() : ig.view === 'reels' ? igReels() : igDemo()}${igNav()}
-    <button type="button" class="ig-phone-home" data-ig-exit aria-label="Выйти на рабочий стол"><span></span></button>
+  const views = { home: igFeed, reels: igReels, search: igExplore, saved: igExplore, inbox: igInbox, profile: igProfile };
+  instagram.innerHTML = `${igStatus()}${(views[ig.view] || igDemo)()}${igNav()}
     <span class="ig-toast" role="status" hidden></span>`;
   paintIgControls();
   if (ig.view === 'reels') reelView = setupIgReels();
@@ -190,33 +210,18 @@ let reelCue = 0;
 function openInstagram(view = 'home', index = 0, time = 0, fromChat = null) {
   reelCue = time;
   returnToChat = fromChat;
-  if (!phoneMessenger.hidden) goHome();
-  launcher.hidden = true;
-  instagramLauncher.hidden = true;
-  photosLauncher.hidden = true;
-  instagramLauncher.setAttribute('aria-expanded', 'true');
-  instagram.hidden = false;
+  showPhoneApp('instagram');
   showIgPage(view, index);
 }
 
 function closeInstagram() {
-  returnToChat = null;
-  closeIgShare();
-  reelView?.dispose();
-  reelView = null;
-  instagram.replaceChildren();
-  instagram.hidden = true;
-  launcher.hidden = false;
-  instagramLauncher.hidden = false;
-  photosLauncher.hidden = false;
-  instagramLauncher.setAttribute('aria-expanded', 'false');
+  leavePhoneApp();
   const url = new URL(location.href);
   if (url.searchParams.has('reel')) {
     url.searchParams.delete('reel');
     url.searchParams.delete('t');
     history.replaceState(history.state, '', url.href);
   }
-  instagramLauncher.focus({ preventScroll: true });
 }
 
 function setupIgReels() {
@@ -403,7 +408,7 @@ function setupIgReels() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   }, options);
-  const resize = new ResizeObserver(() => jump(ig.index, false));
+  const resize = new ResizeObserver(() => { if (!instagram.hidden) jump(ig.index, false); });
   resize.observe(list);
   jump(ig.index, false);
   return {
@@ -515,26 +520,39 @@ async function shareIgLink(button) {
   if (ig.sheet?.reel === reel) await copyIgLink(button);
 }
 
-instagramLauncher.addEventListener('click', () => openInstagram());
+instagramLauncher.addEventListener('click', () => {
+  if (!instagram.firstElementChild) openInstagram();
+  else {
+    showPhoneApp('instagram');
+    (instagram.querySelector('.ig-share-handle') || instagram).focus({ preventScroll: true });
+  }
+});
+let resumeInstagramVideo = false;
+instagram.addEventListener('phone-suspend', () => {
+  const video = instagram.querySelector('.ig-reel:not([inert]) video');
+  resumeInstagramVideo = Boolean(video && !video.paused);
+  reelView?.pause();
+});
+instagram.addEventListener('phone-resume', () => {
+  if (resumeInstagramVideo) reelView?.playCurrent();
+});
 instagram.addEventListener('input', event => {
   if (event.target.closest('.ig-share-search')) instagram.querySelector('.ig-share-people').innerHTML = sharePeople(event.target.value);
+  handleIgScreenInput(event);
 });
+instagram.addEventListener('submit', handleIgScreenSubmit);
 instagram.addEventListener('click', event => {
   if (event.target.closest('[data-ig-close]')) return closeIgShare(true);
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
-  if ('igExit' in data) return closeInstagram();
   if ('igBackChat' in data && returnToChat) {
     const thread = returnToChat;
-    closeInstagram();
-    launcher.hidden = true;
-    instagramLauncher.hidden = true;
-    photosLauncher.hidden = true;
-    launcher.setAttribute('aria-expanded', 'true');
-    phoneMessenger.hidden = false;
-    model.thread = thread;
-    render();
+    showPhoneApp('messenger');
+    if (model.thread !== thread || !phoneMessenger.firstElementChild) {
+      model.thread = thread;
+      render();
+    } else phoneMessenger.focus({ preventScroll:true });
     return;
   }
   if ('igCopy' in data) return void copyIgLink(button);
@@ -545,6 +563,7 @@ instagram.addEventListener('click', event => {
     feedback.textContent = 'Демонстрационный вариант';
     return;
   }
+  if (handleIgScreenClick(button)) return;
   if (data.openReel) return showIgPage('reels', reelIndex(data.openReel));
   if (data.igPage) {
     if (data.igPage !== ig.view) showIgPage(data.igPage);
@@ -555,7 +574,8 @@ instagram.addEventListener('click', event => {
   const id = button.closest('[data-ig-item]')?.dataset.igItem;
   if (!id) return;
   if ('igShare' in data) return openIgShare(reelMedia[reelIndex(id)], button);
-  const changes = 'igFollow' in data ? ig.follows : data.igReact === 'like' ? ig.likes : data.igReact === 'save' ? ig.saved : null;
+  const changes = 'igFollow' in data ? ig.follows : data.igReact === 'like' ? ig.likes : data.igReact === 'save' ? ig.saved
+    : data.igReact === 'repost' ? igScreenState.reposted : null;
   if (!changes) return;
   if (changes.has(id)) changes.delete(id);
   else changes.add(id);
@@ -566,6 +586,7 @@ document.addEventListener('keydown', event => {
   if (instagram.hidden) return;
   if (event.key === 'Escape') {
     if (ig.sheet) closeIgShare(true);
+    else if (ig.view === 'inbox' && igScreenState.person !== null) { igScreenState.person = null; renderInstagram(); }
     else if (ig.view !== 'home') showIgPage('home');
     else closeInstagram();
   }
@@ -588,3 +609,4 @@ phoneMessenger.addEventListener('click', event => {
 
 const directReel = reelForUrl(location.href);
 if (directReel) openInstagram('reels', reelIndex(directReel.id), reelStartTime(location.href));
+else if (new URL(location.href).searchParams.get('ig') === 'profile') openInstagram('profile');
