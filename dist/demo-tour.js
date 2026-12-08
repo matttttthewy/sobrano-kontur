@@ -1,0 +1,352 @@
+'use strict';
+
+(() => {
+  const panel = document.querySelector('#demo-tour');
+  const title = panel.querySelector('[data-tour-title]');
+  const copy = panel.querySelector('[data-tour-copy]');
+  const progress = panel.querySelector('[data-tour-progress]');
+  const action = panel.querySelector('.demo-tour-action');
+  const highlight = document.querySelector('.demo-tour-target');
+  const toolbarToggle = document.querySelector('.demo-tour-toggle');
+  const question = 'Как создать короткое видео с помощью ИИ-агента?';
+  const selectedReel = 'claude-code';
+  const composer = '#messenger .msg-composer textarea';
+  const send = '#messenger .msg-composer [type="submit"]:not([hidden])';
+  const sourceCard = '.bot-answer .bot-source';
+  const demoBot = 'sobrano';
+  const total = 8;
+  const visited = new Set();
+  let active = false;
+  let frame = 0;
+  let current = null;
+  let highlighted = null;
+  let copiedReel = '';
+  let attachStatus = '';
+
+  function find(selector) {
+    return selector && [...phoneShell.querySelectorAll(selector)].find(element =>
+      !element.closest('[hidden], [inert]') && element.getClientRects().length);
+  }
+
+  function click(selector) {
+    find(selector)?.click();
+  }
+
+  function fillComposer(value) {
+    const field = find(composer);
+    if (!field) return;
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.focus({ preventScroll: true });
+  }
+
+  function reveal(element) {
+    for (let parent = element?.parentElement; parent && parent !== phoneShell; parent = parent.parentElement) {
+      const style = getComputedStyle(parent);
+      if (!/auto|scroll/.test(style.overflowX + style.overflowY)) continue;
+      const box = element.getBoundingClientRect();
+      const bounds = parent.getBoundingClientRect();
+      if (parent.scrollHeight > parent.clientHeight) {
+        if (box.bottom > bounds.bottom - 12) parent.scrollTop += Math.min(box.height, parent.clientHeight - 24) + box.top - bounds.bottom + 12;
+        if (element.getBoundingClientRect().top < bounds.top + 12) parent.scrollTop += element.getBoundingClientRect().top - bounds.top - 12;
+      }
+      if (parent.scrollWidth > parent.clientWidth) {
+        if (box.right > bounds.right - 8) parent.scrollLeft += box.right - bounds.right + 8;
+        if (box.left < bounds.left + 8) parent.scrollLeft += box.left - bounds.left - 8;
+      }
+    }
+  }
+
+  function step(number, key, heading, body, target = '', label = '', run) {
+    return { number, key, heading, body, target, label, run: run || (() => click(target)) };
+  }
+
+  function app(number, id, heading, body) {
+    if (activePhoneApp === id && phoneSwitcher.hidden) return null;
+    const label = phoneApps.get(id).name;
+    if (phoneSwitcher.hidden && !activePhoneApp) {
+      return step(number, id, heading, body, `[aria-controls="${id}"]`, `Открыть ${label}`);
+    }
+    return step(number, 'home-' + id, heading, body + ' Нажми на нижнюю полоску, чтобы вернуться на рабочий стол.',
+      phoneSwitcher.hidden ? '.phone-system-bar' : '[data-phone-desktop]', 'На рабочий стол');
+  }
+
+  function chat(number, id, heading, body, folder = 'all') {
+    const enter = app(number, 'messenger', heading, body);
+    if (enter) return enter;
+    if (model.thread?.id === id) return null;
+    if (model.thread) return step(number, 'back-' + id, heading, body, '[data-action="list"]', 'К списку чатов');
+    if (model.section !== 'chats') return step(number, 'chats-' + id, heading, body, '[data-section="chats"]', 'Открыть чаты');
+    if (model.folder !== folder) {
+      return step(number, 'folder-' + id, heading, body, `[data-folder="${folder}"]`, folder === 'personal' ? 'Папка Personal' : 'Папка «Все»');
+    }
+    if (model.query) {
+      return step(number, 'clear-' + id, heading, 'Очисти поиск, чтобы увидеть нужный чат.', '#messenger input[type="search"]', 'Очистить поиск', () => {
+        const search = find('#messenger input[type="search"]');
+        if (!search) return;
+        search.value = '';
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    return step(number, 'chat-' + id, heading, body, `[data-thread="${id}"]`, `Открыть «${threads.find(thread => thread.id === id).name}»`);
+  }
+
+  function typeStep(number, key, heading, body, value, label, matches) {
+    const field = find(composer);
+    if (matches(field?.value.trim() || '')) return step(number, key + '-send', heading, body, send, 'Отправить');
+    if (field?.value.trim()) return step(number, key + '-draft', heading, body, composer, 'Указать текст для этого шага', () => fillComposer(value));
+    return step(number, key, heading, body, composer, label, () => fillComposer(value));
+  }
+
+  async function attachGuide() {
+    const fileInput = phoneMessenger.querySelector('.msg-file-input');
+    if (!fileInput || attachStatus === 'loading') return;
+    attachStatus = 'loading';
+    schedule();
+    try {
+      const response = await fetch('files/ai-video-guide.pdf');
+      if (!response.ok) throw new Error('PDF unavailable');
+      const file = new File([await response.blob()], GUIDE_NAME, { type: 'application/pdf' });
+      if (!fileInput.isConnected || model.thread?.id !== demoBot) return;
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      fileInput.files = transfer.files;
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+      attachStatus = '';
+    } catch {
+      attachStatus = 'error';
+    } finally {
+      if (attachStatus === 'loading') attachStatus = '';
+      schedule();
+    }
+  }
+
+  function reelStep() {
+    const heading = 'Сохраняю ролик';
+    const body = 'В Instagram я нашёл ролик о том, что можно собрать с помощью Claude Code.';
+    if (copiedReel) {
+      return chat(2, demoBot, 'Отправляю ссылку', 'Теперь отправлю ролик в «Собрано».')
+        || typeStep(2, 'link', 'Отправляю ссылку', 'Вставь ссылку в сообщение и отправь. Бот подтвердит, что получил Reels.', copiedReel, 'Вставить ссылку',
+          text => messageLinks(text).some(({ url }) => reelForUrl(url.href)));
+    }
+    const enter = app(2, 'instagram', heading, body);
+    if (enter) return enter;
+    if (ig.sheet) return step(2, 'copy', 'Копирую ссылку', 'В меню «Поделиться» выбираю «Копировать ссылку».', '[data-ig-copy]', 'Копировать ссылку');
+    if (ig.view !== 'reels') return step(2, 'reels', heading, body + ' Перейди во вкладку Reels.', '[data-ig-page="reels"]', 'Открыть Reels');
+    if (reelMedia[ig.index]?.id !== selectedReel) {
+      return step(2, 'reel-find', 'Ищу нужный Reels', 'Листай вверх до ролика «Что можно собрать с помощью Claude Code» или открой его кнопкой.',
+        '.ig-reels-tabs', 'Найти ролик', () => showIgPage('reels', reelIndex(selectedReel)));
+    }
+    return step(2, 'reel-share', 'Делюсь роликом', 'Для будущего видео пригодится этот пример. Нажми на значок «Поделиться».', `[data-ig-item="${selectedReel}"] [data-ig-share]`, 'Поделиться');
+  }
+
+  function pdfStep() {
+    if (!guideRequested) {
+      return chat(3, 'julia', 'Забираю PDF у Юлии', 'Юлия прислала мне список приёмов для видео. Её чат в папке Personal.', 'personal')
+        || step(3, 'pdf-download', 'Скачиваю PDF', 'В переписке с Юлией нажми на PDF «Лайфхаки по ИИ для видео».', '[data-guide]', 'Скачать PDF');
+    }
+    const enter = chat(3, demoBot, 'Добавляю PDF', 'Вернусь в «Собрано» и приложу файл, который прислала Юлия.');
+    if (enter) return enter;
+    if (find('#messenger .msg-attachment-draft:not([hidden])')) {
+      return step(3, 'pdf-send', 'Отправляю PDF', 'Документ прикреплён. Отправь, чтобы бот добавил его к ролику.', send, 'Отправить PDF');
+    }
+    return step(3, 'pdf-attach', 'Прикрепляю PDF', 'Выбери скачанный файл через скрепку. Для демо можно выбрать этот же PDF кнопкой ниже.',
+      '#messenger [data-attach]', attachStatus === 'loading' ? 'Загружаю PDF…' : attachStatus === 'error' ? 'Повторить выбор PDF' : 'Выбрать PDF из демо', attachGuide);
+  }
+
+  function voiceStep() {
+    const enter = chat(4, 'durov', 'Пересылаю голосовое', 'В списке «Все» открываю чат с Павлом Дуровым. Там есть совет про движение камеры.');
+    if (enter) return enter;
+    const forward = '[data-message-action="forward"]';
+    const recipient = '[data-forward-to="sobrano"]';
+    if (find('[data-submit-forward]:not([hidden]):not(:disabled)') && find(recipient)?.getAttribute('aria-pressed') === 'true') {
+      return step(4, 'voice-confirm', 'Подтверждаю пересылку', 'Получатель выбран. Нажми «Переслать».', '[data-submit-forward]', 'Переслать');
+    }
+    if (find(recipient)) return step(4, 'voice-recipient', 'Выбираю «Собрано»', 'В списке получателей выбери «Собрано».', recipient, 'Выбрать «Собрано»');
+    if (find(forward)) return step(4, 'voice-forward', 'Открываю пересылку', 'В меню голосового нажми «Переслать».', forward, 'Переслать');
+    const bubble = '#messenger .msg-log .msg-demo-voice[data-message-key]';
+    return step(4, 'voice-menu', 'Открываю меню голосового',
+      'Нажми на голосовое правой кнопкой мыши или удерживай его пальцем. Можно открыть меню кнопкой.',
+      bubble, 'Действия с голосовым', () => find(bubble)?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+  }
+
+  function photoStep() {
+    const enter = app(5, 'photos', 'Добавляю фото', 'В «Фото» у меня сохранена шпаргалка с инструментами для ИИ-видео.');
+    if (enter) return enter;
+    if (photoPanel === 'progress') {
+      if (photoTransfer?.error) return step(5, 'photo-retry', 'Пробую снова отправить фото', 'Загрузка прервалась. Вернись к отправке и повтори её.', '[data-photo-telegram]', 'Попробовать ещё раз');
+      return step(5, 'photo-progress', 'Фото отправляется', 'Жду, пока закончится загрузка. Затем откроется чат с ботом.', '.photos-transfer');
+    }
+    if (photoPanel === 'telegram') {
+      const recipient = '[data-photo-recipient="sobrano"]';
+      return find(recipient)?.getAttribute('aria-pressed') === 'true'
+        ? step(5, 'photo-send', 'Отправляю фотографию', 'Получатель «Собрано» выбран. Теперь отправь снимок.', '[data-photo-send]', 'Отправить фото')
+        : step(5, 'photo-recipient', 'Выбираю «Собрано»', 'В Telegram выбери чат «Собрано».', recipient, 'Выбрать «Собрано»');
+    }
+    if (photoPanel === 'share') return step(5, 'photo-telegram', 'Делюсь через Telegram', 'В панели отправки выбери Telegram.', '[data-photo-telegram]', 'Выбрать Telegram');
+    if (photoPanel) return step(5, 'photo-close', 'Возвращаюсь к снимку', 'Закрой панель, чтобы снова увидеть фото.', '[data-photo-dismiss][aria-label]', 'Закрыть панель');
+    if (library[photoIndex]?.videoTools) return step(5, 'photo-share', 'Делюсь шпаргалкой', 'На снимке мой список инструментов. Нажми «Поделиться».', '[data-photo-share]', 'Поделиться фото');
+    if (photoIndex !== null) return step(5, 'photo-back', 'Ищу шпаргалку', 'Вернись к медиатеке и открой «Инструменты для ИИ-видео».', '[data-photo-back]', 'К фотографиям');
+    if (photoSection !== 'library') return step(5, 'photo-library', 'Открываю медиатеку', 'Перейди в «Медиатеку», чтобы найти мою шпаргалку.', '[data-photo-section="library"]', 'Медиатека');
+    if (photoSelecting) return step(5, 'photo-cancel-select', 'Ищу один снимок', 'Выйди из режима выбора, чтобы открыть шпаргалку.', '[data-photo-select]', 'Отменить выбор');
+    return step(5, 'photo-find', 'Ищу шпаргалку', 'В конце медиатеки открой фото «Инструменты для ИИ-видео».', '.photos-tools-thumb', 'Открыть нужное фото');
+  }
+
+  const completeSources = source => Boolean(source?.reel && source.pdf && source.voice && source.photo);
+
+  function sourceStep(index) {
+    const answer = `.bot-answer[data-message-key="sent-${index}"]`;
+    if (activePhoneApp === 'instagram' && returnToChat?.id === demoBot) {
+      return step(7, 'source-reel-back', 'Смотрю нужный момент', 'Ролик открылся сразу на нужном фрагменте. Потом вернись к ответу стрелкой вверху.', '[data-ig-back-chat]', 'К ответу');
+    }
+    const enter = chat(7, demoBot, 'Проверяю источники', 'В ответе можно открыть именно тот фрагмент, который пригодился боту.');
+    if (enter) return enter;
+    if (find('#messenger .msg-modal')) {
+      const photo = find('.bot-photo-excerpt');
+      return step(7, 'source-modal', photo ? 'Смотрю выделение на фото' : 'Проверяю пункты в PDF',
+        photo ? 'На снимке отмечен Runway. Закрой фото, чтобы вернуться к плану.' : 'На первой странице выделены шаги про раскадровку и готовый кадр. Отсюда можно открыть PDF целиком.',
+        '[data-action="close-modal"]', 'К ответу');
+    }
+    if (!visited.has('reel')) return step(7, 'source-reel', 'Проверяю Reels', 'Первый источник ведёт сразу к фрагменту ролика.', answer + ' [data-chat-reel]', 'Открыть фрагмент Reels');
+    if (!visited.has('pdf')) return step(7, 'source-pdf', 'Сверяюсь с PDF', 'Открываю карточку PDF, чтобы посмотреть выделенные пункты.', answer + ' [data-bot-guide]', 'Открыть PDF');
+    if (!visited.has('voice')) {
+      const cue = answer + ' .bot-voice-extra:not([hidden]) [data-play-cue]';
+      return find(cue)
+        ? step(7, 'source-listen', 'Слушаю совет', 'Нажми воспроизведение фрагмента про движение камеры и действие героя.', cue, 'Послушать фрагмент')
+        : step(7, 'source-voice', 'Нахожу момент в голосовом', 'Бот отметил нужный таймкод. Открой карточку голосового.', answer + ' [data-bot-voice]', 'Открыть голосовое');
+    }
+    if (!visited.has('photo')) return step(7, 'source-photo', 'Возвращаюсь к фото', 'В ответе есть снимок из медиатеки. Открой его, чтобы увидеть, какой инструмент пригодится.', answer + ' [data-bot-photo]', 'Открыть фото');
+    return step(7, 'plan', 'У меня есть план ролика', 'Ниже — раскадровка, выбор инструмента и готовый запрос для агента. Когда прочитаешь, перейди к финалу.',
+      answer + ' .bot-answer-steps > p', 'К финалу', () => visited.add('plan'));
+  }
+
+  function nextStep() {
+    if (!model.started) {
+      return chat(1, demoBot, 'Привет, я Матвей!', 'Я на третьем курсе. Хочу сделать ролик с ИИ и покажу, как собираю полезные материалы. Начну с Telegram.')
+        || step(1, 'start', 'Запускаю «Собрано»', 'Нажимаю «Старт». Бот объяснит, что можно отправить и как задать вопрос.', '[data-action="start"]', 'Нажать «Старт»');
+    }
+    const sources = botSources();
+    const messages = conversationHistory.get(demoBot) || [];
+    if (!sources.reel) return reelStep();
+    if (!sources.pdf) return pdfStep();
+    if (!sources.voice) return voiceStep();
+    if (!sources.photo || photoTransfer?.pending || photoTransfer?.done && activePhoneApp === 'photos') {
+      if (photoTransfer?.done && find('[data-photo-open-chat]')) {
+        return step(5, 'photo-done', 'Шпаргалка отправлена', 'Фото добавилось в чат. Теперь всё для ролика в одном месте.', '[data-photo-open-chat]', 'Открыть чат');
+      }
+      return photoStep();
+    }
+    const answerIndex = messages.findLastIndex(message => completeSources(message.answer));
+    if (answerIndex === -1) {
+      const enter = chat(6, demoBot, 'Задаю вопрос', 'Все четыре материала на месте. Теперь спрошу, как из них собрать ролик.');
+      if (enter) return enter;
+      if (messages.some(message => botJobs.has(message.id) && completeSources(message.botJob?.sources))) {
+        return step(6, 'answer-wait', 'Жду ответ', '«Собрано» подбирает нужные фрагменты. Ответ появится через несколько секунд.', '.bot-typing:not([hidden])');
+      }
+      return typeStep(6, 'question', 'Задаю вопрос', 'Спрошу «Как создать короткое видео с помощью ИИ-агента?» и отправлю сообщение.', question, 'Вставить вопрос', text => /[?？]/u.test(text));
+    }
+    if (!visited.has('plan')) return sourceStep(answerIndex);
+    if (messages.some(message => message.media?.src === 'files/kontur.png')) {
+      return step(8, 'done', 'Всё собрано!', 'Теперь у меня один ответ, четыре источника и план, с которого можно начать. Спасибо, что прошёл демо!', '.msg-message-photo img[alt*="Контур"]', 'Завершить', () => toggle(false));
+    }
+    if (messages.some(message => message.botJob?.followUp && botJobs.has(message.id))) {
+      return step(8, 'goodbye-wait', 'Жду финальное сообщение', 'Бот ответил на «спасибо». Через несколько секунд он передаст привет команде.', '.bot-typing:not([hidden])');
+    }
+    return chat(8, demoBot, 'Говорю спасибо', 'Я получил план ролика и могу вернуться к любому источнику.')
+      || typeStep(8, 'thanks', 'Говорю спасибо', 'Напиши боту «Спасибо!» и отправь. Следом он спросит про финальный продукт и передаст привет команде.', 'Спасибо!', 'Вставить «Спасибо!»',
+        text => /^(?:(?:большое|огромное)\s+)?спасибо(?:[^\p{L}]|$)/iu.test(text));
+  }
+
+  function positionHighlight(target) {
+    highlight.hidden = true;
+    if (!target) return;
+    const box = target.getBoundingClientRect();
+    const bounds = phoneShell.getBoundingClientRect();
+    const browser = window.visualViewport;
+    let top = Math.max(box.top, bounds.top, browser?.offsetTop || 0);
+    let left = Math.max(box.left, bounds.left, 0);
+    let bottom = Math.min(box.bottom, bounds.bottom, (browser?.height || innerHeight) + (browser?.offsetTop || 0));
+    let right = Math.min(box.right, bounds.right, innerWidth);
+    for (let parent = target.parentElement; parent && parent !== phoneShell; parent = parent.parentElement) {
+      const { overflowX, overflowY } = getComputedStyle(parent);
+      if (overflowX === 'visible' && overflowY === 'visible') continue;
+      const clip = parent.getBoundingClientRect();
+      if (overflowY !== 'visible') {
+        top = Math.max(top, clip.top);
+        bottom = Math.min(bottom, clip.bottom);
+      }
+      if (overflowX !== 'visible') {
+        left = Math.max(left, clip.left);
+        right = Math.min(right, clip.right);
+      }
+    }
+    if (bottom - top < 8 || right - left < 8) return;
+    highlight.style.cssText = `top:${top}px;left:${left}px;width:${right - left}px;height:${bottom - top}px`;
+    highlight.dataset.arrow = left >= 48 ? 'left' : innerWidth - right >= 48 ? 'right' : 'top';
+    highlight.hidden = false;
+  }
+
+  function paint() {
+    frame = 0;
+    if (!active) return;
+    const next = nextStep();
+    const changed = current?.key !== next.key || current?.label !== next.label;
+    current = next;
+    if (changed) {
+      progress.textContent = `${next.number} / ${total}`;
+      title.textContent = next.heading;
+      copy.textContent = next.body;
+      action.hidden = !next.label;
+      action.disabled = next.key === 'pdf-attach' && attachStatus === 'loading';
+      action.querySelector('span').textContent = next.label;
+    }
+    const target = find(next.target);
+    if (changed || target !== highlighted) reveal(target);
+    highlighted = target;
+    positionHighlight(target);
+  }
+
+  function schedule() {
+    if (active && !frame) frame = requestAnimationFrame(paint);
+  }
+
+  function toggle(open) {
+    active = open;
+    document.body.classList.toggle('tour-active', open);
+    panel.hidden = !open;
+    highlight.hidden = true;
+    current = highlighted = null;
+    const label = open ? 'Скрыть подсказки' : 'Включить подсказки';
+    document.querySelectorAll('[data-tour-toggle][aria-controls]').forEach(button => button.setAttribute('aria-expanded', String(open)));
+    toolbarToggle.setAttribute('aria-label', label);
+    toolbarToggle.title = label;
+    if (open) {
+      paint();
+      title.focus({ preventScroll: true });
+      if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
+    } else {
+      toolbarToggle.focus({ preventScroll: true });
+    }
+  }
+
+  document.querySelectorAll('[data-tour-toggle]').forEach(button => button.addEventListener('click', () => toggle(!active)));
+  action.addEventListener('click', () => {
+    current?.run();
+    schedule();
+  });
+  document.addEventListener('click', event => {
+    if (!active) return;
+    if (event.target.closest('[data-ig-copy]') && ig.sheet) copiedReel = reelLink(ig.sheet.reel);
+    if (event.target.closest(sourceCard + '[data-chat-reel]')) visited.add('reel');
+    if (event.target.closest('[data-bot-guide]')) visited.add('pdf');
+    if (event.target.closest('.bot-voice-extra [data-play-cue]')) visited.add('voice');
+    if (event.target.closest('[data-bot-photo]')) visited.add('photo');
+    schedule();
+  }, true);
+  phoneShell.addEventListener('input', schedule);
+  document.addEventListener('scroll', schedule, { capture: true, passive: true });
+  window.addEventListener('resize', schedule);
+  window.visualViewport?.addEventListener('resize', schedule);
+  new ResizeObserver(schedule).observe(phoneShell);
+  new MutationObserver(schedule).observe(phoneShell, { subtree: true, childList: true, attributes: true });
+})();
