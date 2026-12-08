@@ -10,6 +10,7 @@
   const toolbarToggle = document.querySelector('.demo-tour-toggle');
   const question = 'Как создать короткое видео с помощью ИИ-агента?';
   const selectedReel = 'claude-code';
+  const selectedReelIndex = reelIndex(selectedReel);
   const composer = '#messenger .msg-composer textarea';
   const composerField = '#messenger .msg-compose-field';
   const send = '#messenger .msg-composer [type="submit"]:not([hidden])';
@@ -123,22 +124,26 @@
   }
 
   function reelStep() {
-    const heading = 'Сохраняю ролик';
-    const body = 'В Instagram я нашёл ролик о том, что можно собрать с помощью Claude Code.';
     if (copiedReel) {
-      return chat(2, demoBot, 'Отправляю ссылку', 'Теперь отправлю ролик в «Собрано».')
+      return chat(2, demoBot, 'Возвращаюсь к боту', 'Ссылка скопирована. Теперь сохраню её в чате «Собрано».')
         || typeStep(2, 'link', 'Отправляю ссылку', 'Вставь ссылку в сообщение и отправь. Бот подтвердит, что получил Reels.', copiedReel, 'Вставить ссылку',
           text => messageLinks(text).some(({ url }) => reelForUrl(url.href)));
     }
-    const enter = app(2, 'instagram', heading, body);
+    if (activePhoneApp === 'messenger' && model.thread?.id === demoBot && !visited.has('reel-search')) {
+      return step(2, 'read-welcome', 'Читаю инструкцию бота', 'Бот показал, что ему можно отправить и как задать вопрос по сохранённому. Теперь начну собирать материалы. Нажми на нижнюю полоску, чтобы выйти на рабочий стол.',
+        phoneSwitcher.hidden ? '.phone-system-bar' : '[data-phone-desktop]', 'На рабочий стол');
+    }
+    visited.add('reel-search');
+    const enter = app(2, 'instagram', 'Открываю Instagram', 'Первый материал хочу найти среди коротких видео. Открой Instagram.');
     if (enter) return enter;
     if (ig.sheet) return step(2, 'copy', 'Копирую ссылку', 'В меню «Поделиться» выбираю «Копировать ссылку».', '[data-ig-copy]', 'Копировать ссылку');
-    if (ig.view !== 'reels') return step(2, 'reels', heading, body + ' Перейди во вкладку Reels.', '[data-ig-page="reels"]', 'Открыть Reels');
+    if (ig.view !== 'reels') return step(2, 'reels', 'Перехожу в Reels', 'Нажми на вкладку Reels внизу. Полистаем ленту и найдём пример для нашего видео.', '[data-ig-page="reels"]', 'Открыть Reels');
     if (reelMedia[ig.index]?.id !== selectedReel) {
-      return step(2, 'reel-find', 'Ищу нужный Reels', 'Листай вверх до ролика «Что можно собрать с помощью Claude Code» или открой его кнопкой.',
-        '.ig-reels-tabs', 'Найти ролик', () => showIgPage('reels', reelIndex(selectedReel)));
+      const nextIndex = ig.index + Math.sign(selectedReelIndex - ig.index);
+      return step(2, 'reel-find-' + ig.index, 'Листаю Reels', 'Свайпни снизу вверх или нажми «Следующий ролик». Ищу видео «Что можно собрать с помощью Claude Code».',
+        '.ig-reels-tabs', 'Следующий ролик', () => reelView?.jump(nextIndex));
     }
-    return step(2, 'reel-share', 'Делюсь роликом', 'Для будущего видео пригодится этот пример. Нажми на значок «Поделиться».', `[data-ig-item="${selectedReel}"] [data-ig-share]`, 'Поделиться');
+    return step(2, 'reel-share', 'Нашёл нужный ролик', 'Вот пример с Claude Code. Нажми «Поделиться», чтобы взять ссылку и сохранить её у бота.', `[data-ig-item="${selectedReel}"] [data-ig-share]`, 'Поделиться');
   }
 
   function pdfStep() {
@@ -223,8 +228,10 @@
 
   function nextStep() {
     if (!model.started) {
-      return chat(1, demoBot, 'Привет, я Матвей!', 'Я на третьем курсе и хочу сделать ролик с ИИ. Покажу, как собираю для него материалы с помощью «Собрано». Начну с Telegram.')
-        || step(1, 'start', 'Запускаю «Собрано»', 'Нажимаю «Старт». Бот объяснит, что можно отправить и как задать вопрос.', '[data-action="start"]', 'Нажать «Старт»');
+      const enter = app(1, 'messenger', 'Привет, я Матвей!', 'Я на третьем курсе и хочу сделать ролик с ИИ. Покажу, как с «Собрано» сохраняю полезное, а потом нахожу в своих материалах ответы. Начнём с Telegram.');
+      return enter
+        || chat(1, demoBot, 'Открываю чат с «Собрано»', 'В Telegram найди чат с ботом «Собрано». Зайдём и посмотрим, что он умеет.')
+        || step(1, 'start', 'Запускаю «Собрано»', 'Нажми «Старт». Бот коротко объяснит, как он работает.', '[data-action="start"]', 'Нажать «Старт»');
     }
     const sources = botSources();
     const messages = conversationHistory.get(demoBot) || [];

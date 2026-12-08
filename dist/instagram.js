@@ -457,7 +457,7 @@ function setupIgReels() {
   resize.observe(list);
   jump(ig.index, false);
   return {
-    togglePlay, toggleSound, pause, playCurrent,
+    togglePlay, toggleSound, pause, playCurrent, jump,
     dispose() {
       resize.disconnect();
       clearTimeout(scrollPause);
