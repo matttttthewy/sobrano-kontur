@@ -378,7 +378,10 @@ function setupIgReels() {
   list.addEventListener('pointerup', endDrag, options);
   list.addEventListener('pointercancel', endDrag, options);
   list.addEventListener('click', event => {
-    if (blockTap) { event.preventDefault(); event.stopPropagation(); }
+    if (blockTap && event.target.closest('.ig-reel-tap')) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
   }, { ...options, capture: true });
   list.addEventListener('keydown', event => {
     if (event.target.matches('.ig-reel-progress')) return;

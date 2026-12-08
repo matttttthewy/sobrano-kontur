@@ -125,7 +125,9 @@
 
   function reelStep() {
     if (copiedReel) {
-      return chat(2, demoBot, 'Возвращаюсь к боту', 'Ссылка скопирована. Теперь сохраню её в чате «Собрано».')
+      return app(2, 'messenger', activePhoneApp ? 'Выхожу из Instagram' : 'Снова открываю Telegram',
+        activePhoneApp ? 'Ссылка скопирована. Теперь вернёмся в Telegram.' : 'Открой Telegram, чтобы отправить ссылку в «Собрано».')
+        || chat(2, demoBot, 'Возвращаюсь к боту', 'Открой чат «Собрано», чтобы добавить найденный ролик.')
         || typeStep(2, 'link', 'Отправляю ссылку', 'Вставь ссылку в сообщение и отправь. Бот подтвердит, что получил Reels.', copiedReel, 'Вставить ссылку',
           text => messageLinks(text).some(({ url }) => reelForUrl(url.href)));
     }
