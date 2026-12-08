@@ -172,6 +172,8 @@
   border-radius: 9px;
 }
 
+.demo-tour-target-pill { border-radius: 999px; }
+
 .demo-tour-target svg {
   position: absolute;
   top: 50%;

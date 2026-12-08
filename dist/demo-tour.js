@@ -11,6 +11,7 @@
   const question = 'Как создать короткое видео с помощью ИИ-агента?';
   const selectedReel = 'claude-code';
   const composer = '#messenger .msg-composer textarea';
+  const composerField = '#messenger .msg-compose-field';
   const send = '#messenger .msg-composer [type="submit"]:not([hidden])';
   const sourceCard = '.bot-answer .bot-source';
   const demoBot = 'sobrano';
@@ -94,8 +95,8 @@
   function typeStep(number, key, heading, body, value, label, matches) {
     const field = find(composer);
     if (matches(field?.value.trim() || '')) return step(number, key + '-send', heading, body, send, 'Отправить');
-    if (field?.value.trim()) return step(number, key + '-draft', heading, body, composer, 'Указать текст для этого шага', () => fillComposer(value));
-    return step(number, key, heading, body, composer, label, () => fillComposer(value));
+    if (field?.value.trim()) return step(number, key + '-draft', heading, body, composerField, 'Указать текст для этого шага', () => fillComposer(value));
+    return step(number, key, heading, body, composerField, label, () => fillComposer(value));
   }
 
   async function attachGuide() {
@@ -222,7 +223,7 @@
 
   function nextStep() {
     if (!model.started) {
-      return chat(1, demoBot, 'Привет, я Матвей!', 'Я на третьем курсе. Хочу сделать ролик с ИИ и покажу, как собираю полезные материалы. Начну с Telegram.')
+      return chat(1, demoBot, 'Привет, я Матвей!', 'Я на третьем курсе и хочу сделать ролик с ИИ. Покажу, как собираю для него материалы с помощью «Собрано». Начну с Telegram.')
         || step(1, 'start', 'Запускаю «Собрано»', 'Нажимаю «Старт». Бот объяснит, что можно отправить и как задать вопрос.', '[data-action="start"]', 'Нажать «Старт»');
     }
     const sources = botSources();
@@ -247,7 +248,7 @@
     }
     if (!visited.has('plan')) return sourceStep(answerIndex);
     if (messages.some(message => message.media?.src === 'files/kontur.png')) {
-      return step(8, 'done', 'Всё собрано!', 'Теперь у меня один ответ, четыре источника и план, с которого можно начать. Спасибо, что прошёл демо!', '.msg-message-photo img[alt*="Контур"]', 'Завершить', () => toggle(false));
+      return step(8, 'done', 'Всё собрано!', 'Теперь у меня есть план ролика и четыре источника под рукой. Нажми «Завершить», чтобы скрыть подсказки. Их можно снова включить в любой момент кнопкой с лампочкой.', '.msg-message-photo img[alt*="Контур"]', 'Завершить', () => toggle(false));
     }
     if (messages.some(message => message.botJob?.followUp && botJobs.has(message.id))) {
       return step(8, 'goodbye-wait', 'Жду финальное сообщение', 'Бот ответил на «спасибо». Через несколько секунд он передаст привет команде.', '.bot-typing:not([hidden])');
@@ -282,7 +283,9 @@
     }
     if (bottom - top < 8 || right - left < 8) return;
     highlight.style.cssText = `top:${top}px;left:${left}px;width:${right - left}px;height:${bottom - top}px`;
-    highlight.dataset.arrow = left >= 48 ? 'left' : innerWidth - right >= 48 ? 'right' : 'top';
+    const isComposer = target.matches(composerField);
+    highlight.classList.toggle('demo-tour-target-pill', isComposer);
+    highlight.dataset.arrow = isComposer ? 'top' : left >= 48 ? 'left' : innerWidth - right >= 48 ? 'right' : 'top';
     highlight.hidden = false;
   }
 
