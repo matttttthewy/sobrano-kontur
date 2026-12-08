@@ -1,33 +1,50 @@
 'use strict';
 
 const photosApp = document.querySelector('#photos');
-const galleryStills = [
-  ['video-ideas', 'Заметки к ролику'],
-  ['claude-code', 'Монтаж и титры'],
-  ['claude-youtube', 'Работа с видео'],
-  ['dinner-moment', 'За ужином'],
-  ['night-out', 'Вечерняя прогулка'],
-  ['no-gossip', 'Портретный кадр']
-].flatMap(([id, label]) => Array.from({ length: 4 }, (_, index) => ({
-  src: `photos/stills/${id}-${index + 1}.jpg`, label: `${label} · ${index + 1}`
-})));
+const galleryPhotos = [
+  ["valletta", "Улочка в Валлетте"],
+  ["s-charl", "Домик в швейцарских Альпах"],
+  ["tulips", "Тюльпаны после дождя"],
+  ["dog-by-water", "Собака у воды"],
+  ["sourdough", "Домашний хлеб"],
+  ["manhattan", "Вид на Манхэттен"],
+  ["sidney-pier", "Причал на закате"],
+  ["bearded-reedling", "Усатая синица"],
+  ["drottningholm", "Дворец Дроттнингхольм"],
+  ["panixersee", "Горный ручей у Паниксерзе"],
+  ["window-cat", "Кот у старого окна"],
+  ["asparagus-soup", "Суп из спаржи"],
+  ["salzburg", "Старый Зальцбург"],
+  ["dandelion", "Одуванчик"],
+  ["mekong", "Лодка на Меконге"],
+  ["nikiszowiec", "Двор с трубами в Катовице"],
+  ["puppies", "Щенки на прогулке"],
+  ["black-naped-monarch", "Голубая птица на ветке"],
+  ["bangkok-bridge", "Мост в Бангкоке на рассвете"],
+  ["beetroot", "Свёкла в корзине"],
+  ["gyeongju-trees", "Деревья на холме в Кёнджу"],
+  ["muscat", "Старый Маскат"],
+  ["floating-leaves", "Жёлтые листья на воде"],
+  ["bengal-kitten", "Бенгальский котёнок"],
+  ["heathland", "Одинокое дерево на пустоши"],
+  ["tarasp", "Замок Тарасп"],
+  ["grilled-trout", "Форель на гриле"],
+  ["rotterdam", "Набережная Роттердама"],
+  ["butterfly", "Бабочка на васильке"],
+  ["black-hooded-oriole", "Черноголовая иволга"],
+  ["scuol", "Церковь в Скуоле"],
+  ["golden-retriever", "Золотистый ретривер"],
+  ["martigny", "Вид на Мартиньи"],
+  ["kifli", "Рогалики из полбы"],
+  ["cape-daisy", "Капская маргаритка"],
+  ["harlech", "Башни замка Харлех"],
+  ["chiffchaff", "Пеночка-теньковка"],
+  ["schwabisch-hall", "Набережная в Швебиш-Халле"],
+  ["gyeongju-sunset", "Закат над парком в Кёнджу"],
+].map(([slug, label]) => ({ src: `photos/gallery/${slug}.webp`, label }));
+
 const library = [
-  ...galleryStills,
-  { src: 'reels/night-out.jpg', label: 'Город вечером' },
-  { src: 'photos/evening-street.jpg', label: 'Прогулка по вечерней улице' },
-  { src: 'reels/dinner-moment.jpg', label: 'Вечер за столом' },
-  { src: 'photos/dinner-detail.jpg', label: 'Момент за ужином' },
-  { src: 'reels/no-gossip.jpg', label: 'Кадр из короткого видео' },
-  { src: 'reels/video-ideas.jpg', label: 'Идеи для ролика' },
-  { src: 'photos/studio-detail.jpg', label: 'Кадр из студии' },
-  { src: 'bot-cover.jpg', label: 'Заметки к ролику' },
-  { src: 'reels/claude-youtube.jpg', label: 'Раскадровка' },
-  { src: 'photos/editor-detail.jpg', label: 'Пример работы с референсом' },
-  { src: 'reels/claude-code.jpg', label: 'Пример монтажа' },
-  { src: 'photos/stills/night-out-2.jpg', label: 'Свет вечернего города' },
-  { src: 'photos/stills/dinner-moment-3.jpg', label: 'Кадр из семейного альбома' },
-  { src: 'photos/stills/claude-youtube-4.jpg', label: 'Заметка о монтаже' },
-  { src: 'photos/stills/video-ideas-2.jpg', label: 'Материалы для ролика' },
+  ...galleryPhotos,
   { src: 'photos/video-tools.jpg', label: 'Инструменты для ИИ-видео', videoTools: true }
 ];
 
@@ -121,7 +138,8 @@ function photoTransferTitle() {
 function photoSheetContent() {
   const photo = library[photoIndex ?? [...selectedPhotos][0]];
   if (photoPanel === 'filter') return `<div class="photos-sheet-options"><button data-photo-import>${igIcon('plus')} Добавить фото с устройства</button>
-    <button data-photo-section="favorites">${igIcon('heart')} Избранное</button><button data-photo-section="library">${igIcon('image')} Показать все фото</button></div>`;
+    <button data-photo-section="favorites">${igIcon('heart')} Избранное</button><button data-photo-section="library">${igIcon('image')} Показать все фото</button>
+    <a class="photos-credits" href="credits.html#gallery" target="_blank" rel="noopener">Источники фотографий</a></div>`;
   if (photoPanel === 'info') return `<div class="photos-share-preview"><img src="${photo.src}" alt=""><strong>${escapeHtml(photo.label)}</strong></div>`;
   if (photoPanel === 'options') return `<div class="photos-sheet-options"><p>${pickedPhotoCount()}</p><p>Фото будут отправлены как изображения.</p><button data-photo-share-back>Вернуться к отправке</button></div>`;
   if (photoPanel === 'share') {

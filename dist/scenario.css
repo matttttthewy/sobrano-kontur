@@ -171,5 +171,6 @@
 .photos-sheet-options { display: grid; gap: .38em; }
 .photos-sheet-options button { background: #323235; padding: .55em .65em; border-radius: .65em; text-align: left; }
 .photos-sheet-options p { margin: .3em .2em; color: #c1c1c8; }
+.photos-credits { color: #b7d5ff; padding: .5em .65em; }
 .photos-toast, .photos-share-status { position: absolute; z-index: 13; bottom: 4.1em; left: .85em; right: .85em; margin: 0; padding: .55em .65em; border-radius: .6em; color: white; background: #33333bf2; font-size: .76em; }
 @media (prefers-reduced-motion: reduce) { .photos-app *, .bot-typing i { animation: none !important; } }
