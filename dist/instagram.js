@@ -326,6 +326,7 @@ function setupIgReels() {
 
   function jump(index, smooth = true) {
     const destination = Math.max(0, Math.min(slides.length - 1, index));
+    clearTimeout(scrollPause);
     scrollingTo = destination;
     const behavior = smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto';
     list.scrollTo({ top: destination * list.clientHeight, behavior });
@@ -345,9 +346,11 @@ function setupIgReels() {
   list.addEventListener('scroll', () => {
     if (drag?.dragged) return;
     clearTimeout(scrollPause);
-    if (scrollingTo === null || Math.abs(list.scrollTop - scrollingTo * list.clientHeight) < 3) settle();
+    if (scrollingTo !== null && Math.abs(list.scrollTop - scrollingTo * list.clientHeight) < 3) settle();
     else scrollPause = setTimeout(settle, 110);
   }, { ...options, passive: true });
+
+  list.addEventListener('scrollend', settle, options);
 
   list.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'mouse' || event.button !== 0 || !event.target.closest('.ig-reel-tap')) return;

@@ -41,11 +41,12 @@ const galleryPhotos = [
   ["chiffchaff", "Пеночка-теньковка"],
   ["schwabisch-hall", "Набережная в Швебиш-Халле"],
   ["gyeongju-sunset", "Закат над парком в Кёнджу"],
-].map(([slug, label]) => ({ src: `photos/gallery/${slug}.webp`, label }));
+].map(([slug, label]) => ({ src: `photos/gallery/${slug}.webp`, thumb: `photos/thumbs/${slug}.webp`, label }));
 
 const library = [
-  ...galleryPhotos,
-  { src: 'photos/video-tools.jpg', label: 'Инструменты для ИИ-видео', videoTools: true }
+  ...galleryPhotos.slice(0, 32),
+  { src: 'photos/video-tools.jpg', thumb: 'photos/thumbs/video-tools.webp', label: 'Инструменты для ИИ-видео', videoTools: true },
+  ...galleryPhotos.slice(32)
 ];
 
 let photoIndex = null;
@@ -77,7 +78,7 @@ function photoTiles() {
   return photoIndices().map(index => {
     const photo = library[index];
     return `<button type="button" data-library-index="${index}"${photo.videoTools ? ' class="photos-tools-thumb"' : ''}${photoSelecting ? ` aria-pressed="${selectedPhotos.has(index)}"` : ''}
-      aria-label="Открыть фото: ${escapeHtml(photo.label)}"><img src="${photo.src}" alt="" loading="lazy">${photoSelecting ? `<i>${selectedPhotos.has(index) ? '✓' : ''}</i>` : ''}</button>`;
+      aria-label="Открыть фото: ${escapeHtml(photo.label)}"><img src="${photo.thumb || photo.src}" alt="" ${index >= 30 && index < 40 ? 'loading="eager"' : 'loading="lazy"'} decoding="async">${photoSelecting ? `<i>${selectedPhotos.has(index) ? '✓' : ''}</i>` : ''}</button>`;
   }).join('') || `<p class="photos-empty">${photoSection === 'favorites' ? 'Отметь снимок сердцем, чтобы он появился здесь.' : 'Снимки не найдены'}</p>`;
 }
 
@@ -110,7 +111,7 @@ function photoViewer() {
     <figure class="photos-viewer"><img src="${photo.src}" alt="${escapeHtml(photo.label)}" draggable="false"></figure>
     <div class="photos-filmstrip" aria-label="Другие фото">${photoIndices().map(index => {
       const item = library[index];
-      return `<button type="button" data-library-index="${index}" aria-current="${index === photoIndex}" aria-label="${escapeHtml(item.label)}"><img src="${item.src}" alt="" loading="lazy"></button>`;
+      return `<button type="button" data-library-index="${index}" aria-current="${index === photoIndex}" aria-label="${escapeHtml(item.label)}"><img src="${item.thumb || item.src}" alt="" loading="lazy" decoding="async"></button>`;
     }).join('')}</div>
     <div class="photos-view-actions">
       <button type="button" class="photos-share-button glass" data-photo-share>${igIcon('share')}<span>Поделиться</span></button>
@@ -147,7 +148,7 @@ function photoSheetContent() {
     const apps = [['airdrop','AirDrop'],['chat','Сообщения'],['mail','Почта'],['inbox','Telegram']];
     const actions = [['copy','Скопировать фото'],['print','Напечатать'],['collections','В общий альбом'],['plus','В альбом']];
     return `<div class="photos-share-carousel" aria-label="Выбор снимков">${photoIndices().map(index => `<button type="button" data-photo-pick="${index}"
-      aria-label="${escapeHtml(library[index].label)}" aria-pressed="${selectedPhotos.has(index)}"><img src="${library[index].src}" alt="" loading="lazy"><i>${selectedPhotos.has(index) ? '✓' : ''}</i></button>`).join('')}</div>
+      aria-label="${escapeHtml(library[index].label)}" aria-pressed="${selectedPhotos.has(index)}"><img src="${library[index].thumb || library[index].src}" alt="" loading="lazy" decoding="async"><i>${selectedPhotos.has(index) ? '✓' : ''}</i></button>`).join('')}</div>
       <div class="photos-quick-share">${quick.map(thread => `<button type="button" data-photo-quick="${thread.id}"><span>${avatar(thread)}<small aria-hidden="true">${igIcon('inbox')}</small></span>${escapeHtml(thread.name)}</button>`).join('')}</div>
       <div class="photos-share-apps">${apps.map(([glyph,label]) => `<button type="button" ${label === 'Telegram' ? 'data-photo-telegram' : 'data-photo-local-tool'}><span data-photo-app-icon="${glyph}">${igIcon(glyph)}</span>${label}</button>`).join('')}</div>
       <div class="photos-share-apps photos-share-tools">${actions.map(([glyph,label]) => `<button type="button" ${glyph === 'copy' ? 'data-photo-copy' : 'data-photo-local-tool'}><span>${igIcon(glyph)}</span>${label}</button>`).join('')}</div>`;
@@ -229,13 +230,6 @@ function photoNotice(text) {
   toast.textContent = text;
 }
 
-function openPhotoChat(id) {
-  const thread = threads.find(item => item.id === id);
-  showPhoneApp('messenger');
-  Object.assign(model, { section: 'chats', folder: 'all', query: '', thread });
-  render();
-}
-
 async function photoBlob(photo, signal) {
   if (photo.blob) return photo.blob;
   const response = await fetch(photo.src, { signal });
@@ -284,14 +278,7 @@ async function sendLibraryPhoto() {
   } finally {
     clearInterval(timer);
     transfer.pending = false;
-    if (photoTransfer === transfer) {
-      renderPhotos();
-      if (transfer.done && recipients.length === 1) {
-        setTimeout(() => {
-          if (photoTransfer === transfer && photoPanel === 'progress' && !photosApp.hidden) openPhotoChat(recipients[0]);
-        }, 1550);
-      }
-    }
+    if (photoTransfer === transfer) renderPhotos();
   }
 }
 
@@ -343,7 +330,11 @@ photosApp.addEventListener('click', event => {
   if ('photoDismiss' in data) return dismissPhotoPanel();
   if ('photoImport' in data) return photosApp.querySelector('[data-photo-input]').click();
   if ('photoSend' in data) return void sendLibraryPhoto();
-  if ('photoOpenChat' in data) return openPhotoChat([...photoRecipients][0]);
+  if ('photoOpenChat' in data) {
+    const [recipient] = photoRecipients;
+    dismissPhotoPanel();
+    return openMessengerThread(recipient);
+  }
   if ('photoLocalTool' in data) return photoNotice('В этом демо снимками можно поделиться через Telegram.');
   if ('photoCopy' in data) {
     const photo = library[[...selectedPhotos][0]];

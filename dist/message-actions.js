@@ -172,6 +172,10 @@ function bindMessageActions({ thread, log, form, setReply }) {
         date: Date.now()
       })));
       deliverConversationMessages(allCopies);
+      if (ids.length === 1 && ids[0] === 'sobrano' && messages.some(entry => ['voice', 'demo-voice'].includes(entry.message.media?.type))) {
+        openMessengerThread('sobrano');
+        return;
+      }
       if (chat.isConnected && !phoneMessenger.hidden) notifyForward(destinations);
     }
 

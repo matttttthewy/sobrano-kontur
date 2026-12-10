@@ -187,6 +187,13 @@ function render(focusThread) {
 function revealFolder(button) {const rail=button.parentElement;rail.scrollLeft=Math.max(0,button.offsetLeft-(rail.clientWidth-button.offsetWidth)/2);}
 function goHome(){leavePhoneApp();}
 function showList(){const id=model.thread?.id;model.thread=null;render(id);}
+function openMessengerThread(id) {
+ const thread = threads.find(item=>item.id===id);
+ if(!thread)return;
+ showPhoneApp('messenger');
+ Object.assign(model,{section:'chats',folder:'all',query:'',thread});
+ render();
+}
 function switchFolder(folder,direction=0){
  if(folder===model.folder)return;
  const pages=phoneMessenger.querySelector('.msg-pages');pages.querySelectorAll('.outgoing,.gesture-preview').forEach(e=>e.remove());const old=pages.querySelector('.msg-page');
@@ -216,7 +223,10 @@ function settingsModal(id){
  };if(content[id])openModal(...content[id]);
 }
 launcher.addEventListener('click',()=>{showPhoneApp('messenger');if(!phoneMessenger.firstElementChild)render();else phoneMessenger.focus({preventScroll:true});});
-phoneMessenger.addEventListener('phone-suspend',()=>{phoneMessenger.querySelectorAll('audio,video').forEach(player=>player.pause());});
+phoneMessenger.addEventListener('phone-suspend',()=>{phoneMessenger.querySelectorAll('audio,video').forEach(player=>{
+ player.dispatchEvent(new Event('voice-stop'));
+ player.pause();
+});});
 phoneMessenger.addEventListener('phone-resume',()=>{refreshConversationView(new Set(threads.map(thread=>thread.id)));});
 phoneMessenger.addEventListener('click',event=>{
  const button=event.target.closest('button');if(!button)return;if(Date.now()<suppressClickUntil){event.preventDefault();return;}const d=button.dataset;

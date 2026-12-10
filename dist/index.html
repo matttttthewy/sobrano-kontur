@@ -8,18 +8,18 @@
   <link rel="stylesheet" href="style.css?v=25">
   <link rel="stylesheet" href="instagram.css?v=24">
   <link rel="stylesheet" href="scenario.css?v=23">
-  <link rel="stylesheet" href="demo-tour.css?v=4">
+  <link rel="stylesheet" href="demo-tour.css?v=5">
   <script src="phone-shell.js?v=25" defer></script>
   <script src="voice.js?v=17" defer></script>
-  <script src="messenger.js?v=26" defer></script>
-  <script src="conversation.js?v=17" defer></script>
-  <script src="message-actions.js?v=17" defer></script>
+  <script src="messenger.js?v=27" defer></script>
+  <script src="conversation.js?v=18" defer></script>
+  <script src="message-actions.js?v=18" defer></script>
   <script src="instagram-screens.js?v=26" defer></script>
-  <script src="instagram.js?v=28" defer></script>
+  <script src="instagram.js?v=29" defer></script>
   <script src="bot.js?v=19" defer></script>
-  <script src="photos.js?v=23" defer></script>
+  <script src="photos.js?v=24" defer></script>
   <script src="phone-view.js?v=18" defer></script>
-  <script src="demo-tour.js?v=4" defer></script>
+  <script src="demo-tour.js?v=5" defer></script>
 </head>
 <body>
   <header class="wordmark">Собрано</header>
@@ -34,9 +34,12 @@
     </div>
     <aside id="demo-tour" class="demo-tour" aria-label="Сценарий Матвея" hidden>
       <div class="demo-tour-meta">
+        <button class="demo-tour-icon" type="button" data-tour-restart aria-label="Смотреть сценарий заново" title="Смотреть сценарий заново">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.5 7.2M3 5v6h6"/></svg>
+        </button>
         <span>Матвей · 3-й курс</span>
         <span data-tour-progress></span>
-        <button class="demo-tour-close" type="button" data-tour-toggle aria-label="Скрыть подсказки" title="Скрыть подсказки">
+        <button class="demo-tour-icon demo-tour-close" type="button" data-tour-toggle aria-label="Закрыть подсказки" title="Закрыть подсказки">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </div>
@@ -44,7 +47,10 @@
         <h2 tabindex="-1" data-tour-title></h2>
         <p data-tour-copy></p>
       </div>
-      <button class="demo-tour-action" type="button" hidden><span></span><i aria-hidden="true">→</i></button>
+      <div class="demo-tour-controls">
+        <button class="demo-tour-back" type="button" disabled><i aria-hidden="true">←</i> Назад</button>
+        <button class="demo-tour-action" type="button" hidden><span></span><i aria-hidden="true">→</i></button>
+      </div>
     </aside>
     <div class="phone-stage">
       <div class="phone-tools">

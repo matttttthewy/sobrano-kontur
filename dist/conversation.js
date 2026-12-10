@@ -146,6 +146,7 @@ function bindDemoVoice(player, showStatus, mediaUrl) {
   let pendingPosition;
   let pendingPlay = false;
   let stopAt;
+  let playbackVersion = 0;
 
   function updateProgress() {
     const elapsed = Math.min(pendingPosition ?? audio.currentTime, demoVoice.duration);
@@ -178,6 +179,7 @@ function bindDemoVoice(player, showStatus, mediaUrl) {
     if (!player.isConnected) return;
 
     const resume = !audio.paused;
+    const version = playbackVersion;
     await new Promise((resolve, reject) => {
       const events = new AbortController();
       const options = { once: true, signal: events.signal };
@@ -187,7 +189,7 @@ function bindDemoVoice(player, showStatus, mediaUrl) {
     });
     if (!player.isConnected) return;
     audio.currentTime = pendingPosition;
-    if (resume || pendingPlay) await audio.play();
+    if (version === playbackVersion && (resume || pendingPlay)) await audio.play();
   }
 
   async function seekTo(seconds, play = false) {
@@ -228,6 +230,12 @@ function bindDemoVoice(player, showStatus, mediaUrl) {
   });
   audio.addEventListener('play', updateButton);
   audio.addEventListener('pause', updateButton);
+  audio.addEventListener('voice-stop', () => {
+    playbackVersion++;
+    pendingPlay = false;
+    stopAt = undefined;
+    audio.pause();
+  });
   audio.addEventListener('ended', () => {
     updateButton();
     audio.currentTime = 0;
@@ -593,6 +601,9 @@ function mountConversation(thread) {
   log.addEventListener('click', event => {
     const section = event.target.closest('.bot-answer');
     if (section) {
+      if (event.target.closest('[data-bot-guide], [data-bot-photo], [data-chat-reel]')) {
+        log.querySelectorAll('.bot-voice-extra audio').forEach(audio => audio.dispatchEvent(new Event('voice-stop')));
+      }
       if (event.target.closest('[data-bot-guide]')) return showGuideExcerpt();
       const voiceCard = event.target.closest('[data-bot-voice]');
       if (voiceCard) {
@@ -600,6 +611,7 @@ function mountConversation(thread) {
         extra.hidden = !extra.hidden;
         voiceCard.setAttribute('aria-expanded', String(!extra.hidden));
         if (!extra.hidden) extra.querySelector('[data-play-cue]').focus({ preventScroll: true });
+        else extra.querySelector('audio')?.dispatchEvent(new Event('voice-stop'));
         return;
       }
       const photo = event.target.closest('[data-bot-photo]');
