@@ -322,9 +322,9 @@ function conversationMarkup(thread) {
           <textarea aria-label="Сообщение" placeholder="Сообщение" rows="1" maxlength="4000"></textarea>
           <span class="msg-record-label" aria-live="off" hidden><i></i><span data-record-time>0:00</span> Запись</span>
           <button type="button" data-emoji-picker aria-label="Эмодзи" aria-expanded="false">${icon('sticker')}</button>
+          <button type="submit" class="icon-button send-button" aria-label="Отправить сообщение" hidden>${icon('send')}</button>
         </div>
         <button type="button" class="glass icon-button voice-button" data-voice aria-label="Записать голосовое сообщение">${icon('mic')}</button>
-        <button type="submit" class="icon-button send-button" aria-label="Отправить сообщение" hidden>${icon('send')}</button>
       </div>
     </form>`;
 }
@@ -457,13 +457,30 @@ function mountConversation(thread) {
     scrollToLatest();
   }
 
+  const supportsFieldSizing = CSS.supports('field-sizing', 'content');
+
+  function resizeField() {
+    field.style.height = 'auto';
+    if (field.scrollHeight) field.style.height = `${field.scrollHeight}px`;
+  }
+
+  let fieldObserver;
+  if (!supportsFieldSizing) {
+    let previousWidth;
+    fieldObserver = new ResizeObserver(([{ contentRect: { width } }]) => {
+      if (width === previousWidth) return;
+      previousWidth = width;
+      resizeField();
+    });
+    fieldObserver.observe(field);
+  }
+
   function changeText() {
     const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 8;
     if (field.value) conversationDrafts.set(thread.id, field.value);
     else conversationDrafts.delete(thread.id);
-    field.style.height = 'auto';
-    if (field.scrollHeight) field.style.height = `${field.scrollHeight}px`;
     updateButtons();
+    if (!supportsFieldSizing) resizeField();
     if (atBottom) scrollToLatest();
   }
 
@@ -668,6 +685,7 @@ function mountConversation(thread) {
     },
     dispose() {
       mounted = false;
+      fieldObserver?.disconnect();
       messageActions.dispose();
       log.querySelectorAll('audio').forEach(audio => audio.pause());
       if (recording) {

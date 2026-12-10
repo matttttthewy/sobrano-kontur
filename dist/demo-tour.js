@@ -204,7 +204,7 @@
     if (enter) return enter;
     if (photoPanel === 'progress') {
       if (photoTransfer?.error) return step(5, 'photo-retry', 'Пробую снова отправить фото', 'Загрузка прервалась. Вернись к отправке и повтори её.', '[data-photo-telegram]', 'Попробовать ещё раз');
-      return step(5, 'photo-progress', 'Фото отправляется', 'Дождись подтверждения отправки. Потом можно открыть чат прямо отсюда.', '.photos-transfer');
+      return step(5, 'photo-progress', 'Фото отправляется', 'Дождись подтверждения отправки. Потом можно открыть чат прямо отсюда.');
     }
     if (photoPanel === 'telegram') {
       const recipient = '[data-photo-recipient="sobrano"]';
@@ -267,7 +267,7 @@
     if (!sources.pdf) return pdfStep();
     if (!sources.voice) return voiceStep();
     if (!sources.photo && !visited.has('voice-received') && activePhoneApp === 'messenger' && model.thread?.id === demoBot) {
-      return step(4, 'voice-received', 'Голосовое уже в «Собрано»', 'Пересланное голосовое появилось в чате. Давай добавим ещё один материал — скриншот, который я сохранил в «Фото».',
+      return step(4, 'voice-received', 'Голосовое уже в «Собрано»', 'Пересланное голосовое появилось в чате. Давай добавим ещё один материал — скриншот, который я сохранил в «Фото» пару дней назад.',
         '#messenger .msg-log .msg-demo-voice[data-message-key]', 'Дальше', () => visited.add('voice-received'));
     }
     if (!sources.photo || photoTransfer?.pending || photoTransfer?.done && activePhoneApp === 'photos') {

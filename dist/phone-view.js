@@ -1,15 +1,22 @@
 (() => {
-  const toggle = document.querySelector('.phone-mode-toggle');
+  const toggles = document.querySelectorAll('[data-phone-mode]');
+  const toolbarToggle = document.querySelector('.phone-mode-toggle');
+  const label = toolbarToggle.querySelector('[data-phone-mode-label]');
   let previewScroll = 0;
 
-  toggle.addEventListener('click', () => {
-    const expanded = !document.body.classList.contains('phone-mode-expanded');
-    if (expanded) previewScroll = window.scrollY;
+  for (const toggle of toggles) {
+    toggle.addEventListener('click', () => {
+      const expanded = !document.body.classList.contains('phone-mode-expanded');
+      if (expanded) previewScroll = window.scrollY;
 
-    document.body.classList.toggle('phone-mode-expanded', expanded);
-    const label = expanded ? 'Вернуться к превью' : 'Развернуть телефон';
-    toggle.setAttribute('aria-label', label);
-    toggle.title = label;
-    window.scrollTo(0, expanded ? 0 : previewScroll);
-  });
+      document.body.classList.toggle('phone-mode-expanded', expanded);
+      for (const button of toggles) button.setAttribute('aria-pressed', String(expanded));
+      label.textContent = expanded ? 'Свернуть' : 'Полный экран';
+      const accessibleLabel = expanded ? 'Свернуть полноэкранный режим' : 'Полный экран';
+      toolbarToggle.setAttribute('aria-label', accessibleLabel);
+      toolbarToggle.title = accessibleLabel;
+      if (toggle !== toolbarToggle) toolbarToggle.focus({ preventScroll: true });
+      window.scrollTo(0, expanded ? 0 : previewScroll);
+    });
+  }
 })();
