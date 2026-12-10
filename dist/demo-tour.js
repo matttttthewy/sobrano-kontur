@@ -2,6 +2,8 @@
 
 (() => {
   const panel = document.querySelector('#demo-tour');
+  const phoneStage = phoneShell.closest('.phone-stage');
+  const stackedLayout = matchMedia('(max-width: 899px)');
   const title = panel.querySelector('[data-tour-title]');
   const copy = panel.querySelector('[data-tour-copy]');
   const progress = panel.querySelector('[data-tour-progress]');
@@ -17,17 +19,21 @@
   const composerField = '#messenger .msg-compose-field';
   const send = '#messenger .msg-composer [type="submit"]:not([hidden])';
   const sourceCard = '.bot-answer .bot-source';
+  const durovsVoice = '#messenger .msg-log .msg-demo-voice[data-message-key="seed-1"]';
+  const forward = '[data-message-action="forward"]';
+  const voiceRecipient = '[data-forward-to="sobrano"]';
   const demoBot = 'sobrano';
   const total = 8;
   const visited = new Set();
-  const hintHistory = [];
+  const checkpoints = [];
   let active = false;
   let frame = 0;
   let current = null;
   let highlighted = null;
   let copiedReel = '';
   let attachStatus = '';
-  let reviewIndex = null;
+  let trackedMotion = false;
+  let attachmentRequest;
 
   function find(selector) {
     return selector && [...phoneShell.querySelectorAll(selector)].find(element =>
@@ -54,12 +60,13 @@
       const box = element.getBoundingClientRect();
       const bounds = parent.getBoundingClientRect();
       if (parent.scrollHeight > parent.clientHeight) {
-        if (box.bottom > bounds.bottom - 12) parent.scrollTop += Math.min(box.height, parent.clientHeight - 24) + box.top - bounds.bottom + 12;
-        if (element.getBoundingClientRect().top < bounds.top + 12) parent.scrollTop += element.getBoundingClientRect().top - bounds.top - 12;
+        const height = Math.min(box.height, parent.clientHeight - 24);
+        if (box.top < bounds.top + 12) parent.scrollTop += box.top - bounds.top - 12;
+        else if (box.top + height > bounds.bottom - 12) parent.scrollTop += box.top + height - bounds.bottom + 12;
       }
       if (parent.scrollWidth > parent.clientWidth) {
-        if (box.right > bounds.right - 8) parent.scrollLeft += box.right - bounds.right + 8;
         if (box.left < bounds.left + 8) parent.scrollLeft += box.left - bounds.left - 8;
+        else if (box.right > bounds.right - 8) parent.scrollLeft += box.right - bounds.right + 8;
       }
     }
   }
@@ -108,23 +115,28 @@
   async function attachGuide() {
     const fileInput = phoneMessenger.querySelector('.msg-file-input');
     if (!fileInput || attachStatus === 'loading') return;
+    const request = new AbortController();
+    attachmentRequest = request;
     attachStatus = 'loading';
     schedule();
     try {
-      const response = await fetch('files/ai-video-guide.pdf');
+      const response = await fetch('files/ai-video-guide.pdf', { signal: request.signal });
       if (!response.ok) throw new Error('PDF unavailable');
       const file = new File([await response.blob()], GUIDE_NAME, { type: 'application/pdf' });
-      if (!fileInput.isConnected || model.thread?.id !== demoBot) return;
+      if (request.signal.aborted || !fileInput.isConnected || model.thread?.id !== demoBot) return;
       const transfer = new DataTransfer();
       transfer.items.add(file);
       fileInput.files = transfer.files;
       fileInput.dispatchEvent(new Event('change', { bubbles: true }));
       attachStatus = '';
     } catch {
-      attachStatus = 'error';
+      if (!request.signal.aborted) attachStatus = 'error';
     } finally {
-      if (attachStatus === 'loading') attachStatus = '';
-      schedule();
+      if (attachmentRequest === request) {
+        attachmentRequest = null;
+        if (attachStatus === 'loading') attachStatus = '';
+        schedule();
+      }
     }
   }
 
@@ -167,20 +179,24 @@
       '#messenger [data-attach]', attachStatus === 'loading' ? 'Загружаю PDF…' : attachStatus === 'error' ? 'Повторить выбор PDF' : 'Выбрать PDF из демо', attachGuide);
   }
 
+  function openVoiceMenu() {
+    find(durovsVoice)?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  }
+
   function voiceStep() {
-    const enter = chat(4, 'durov', 'Пересылаю голосовое', 'В списке «Все» открываю чат с Павлом Дуровым. Там есть совет, как задать движение камеры при создании ролика с ИИ.');
+    const alreadyRead = !threads.find(thread => thread.id === 'durov').unread;
+    const enter = chat(4, 'durov', 'Открываю переписку с Павлом Дуровым', alreadyRead
+      ? 'Во вкладке «Все» откроем переписку с Павлом Дуровым. Он прислал совет о движении камеры для ролика с ИИ.'
+      : 'Во вкладке «Все» я заметил непрочитанное сообщение от Павла Дурова. Давай откроем переписку. Он прислал совет о движении камеры для ролика с ИИ.');
     if (enter) return enter;
-    const forward = '[data-message-action="forward"]';
-    const recipient = '[data-forward-to="sobrano"]';
-    if (find('[data-submit-forward]:not([hidden]):not(:disabled)') && find(recipient)?.getAttribute('aria-pressed') === 'true') {
+    if (find('[data-submit-forward]:not([hidden]):not(:disabled)') && find(voiceRecipient)?.getAttribute('aria-pressed') === 'true') {
       return step(4, 'voice-confirm', 'Подтверждаю пересылку', 'Получатель выбран. Нажми «Переслать».', '[data-submit-forward]', 'Переслать');
     }
-    if (find(recipient)) return step(4, 'voice-recipient', 'Выбираю «Собрано»', 'В списке получателей выбери «Собрано».', recipient, 'Выбрать «Собрано»');
+    if (find(voiceRecipient)) return step(4, 'voice-recipient', 'Выбираю «Собрано»', 'В списке получателей выбери «Собрано».', voiceRecipient, 'Выбрать «Собрано»');
     if (find(forward)) return step(4, 'voice-forward', 'Открываю пересылку', 'В меню голосового нажми «Переслать».', forward, 'Переслать');
-    const bubble = '#messenger .msg-log .msg-demo-voice[data-message-key]';
     return step(4, 'voice-menu', 'Открываю меню голосового',
-      'Нажми на голосовое правой кнопкой мыши или удерживай его пальцем. Можно открыть меню кнопкой.',
-      bubble, 'Действия с голосовым', () => find(bubble)?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
+      'Нажми на голосовое правой кнопкой мыши или открой меню кнопкой ниже.',
+      durovsVoice, 'Действия с голосовым', openVoiceMenu);
   }
 
   function photoStep() {
@@ -216,7 +232,7 @@
     if (enter) return enter;
     if (find('#messenger .msg-modal')) {
       const photo = find('.bot-photo-excerpt');
-      return step(7, 'source-modal', photo ? 'Смотрю выделение на фото' : 'Проверяю пункты в PDF',
+      return step(7, photo ? 'source-photo-modal' : 'source-pdf-modal', photo ? 'Смотрю выделение на фото' : 'Проверяю пункты в PDF',
         photo ? 'На снимке отмечен Runway. Закрой фото, чтобы вернуться к плану.' : 'На первой странице выделены шаги про раскадровку и готовый кадр. Отсюда можно открыть PDF целиком.',
         '[data-action="close-modal"]', 'К ответу');
     }
@@ -237,18 +253,21 @@
 
   function nextStep() {
     if (!model.started) {
-      const enter = app(1, 'messenger', 'Привет, я Матвей!', 'Я на третьем курсе и хочу сделать ролик с ИИ. Покажу, как с «Собрано» сохраняю полезное, а потом нахожу в своих материалах ответы. Начнём с Telegram.');
+      const enter = app(1, 'messenger', 'Привет, я Матвей!', 'Я на третьем курсе и хочу сделать ролик с ИИ. Покажу, как с «Собрано» сохраняю полезное и нахожу ответы в своих материалах. Так я быстрее перехожу от идеи к делу. Начнём с Telegram.');
       return enter
         || chat(1, demoBot, 'Открываю чат с «Собрано»', 'В Telegram найди чат с ботом «Собрано». Зайдём и посмотрим, что он умеет.')
         || step(1, 'start', 'Запускаю «Собрано»', 'Нажми «Старт». Бот коротко объяснит, как он работает.', '[data-action="start"]', 'Нажать «Старт»');
     }
     const sources = botSources();
     const messages = conversationHistory.get(demoBot) || [];
+    if (!messages.some(message => message.welcome) && botReplies.some(reply => reply.welcome)) {
+      return step(1, 'welcome-wait', 'Жду инструкцию', 'Сейчас бот коротко объяснит, как с ним работать.', '.bot-typing:not([hidden])');
+    }
     if (!sources.reel) return reelStep();
     if (!sources.pdf) return pdfStep();
     if (!sources.voice) return voiceStep();
     if (!sources.photo && !visited.has('voice-received') && activePhoneApp === 'messenger' && model.thread?.id === demoBot) {
-      return step(4, 'voice-received', 'Голосовое уже в «Собрано»', 'Вот пересланное голосовое. Бот сохранил совет, и мы сможем открыть нужный момент в ответе. Осталось добавить фото.',
+      return step(4, 'voice-received', 'Голосовое уже в «Собрано»', 'Пересланное голосовое появилось в чате. Давай добавим ещё один материал — скриншот, который я сохранил в «Фото».',
         '#messenger .msg-log .msg-demo-voice[data-message-key]', 'Дальше', () => visited.add('voice-received'));
     }
     if (!sources.photo || photoTransfer?.pending || photoTransfer?.done && activePhoneApp === 'photos') {
@@ -261,26 +280,28 @@
     if (answerIndex === -1) {
       const enter = chat(6, demoBot, 'Задаю вопрос', 'Все четыре материала на месте. Теперь спрошу, как из них собрать ролик.');
       if (enter) return enter;
-      if (messages.some(message => botJobs.has(message.id) && completeSources(message.botJob?.sources))) {
-        return step(6, 'answer-wait', 'Жду ответ', '«Собрано» подбирает нужные фрагменты. Ответ появится через несколько секунд.', '.bot-typing:not([hidden])');
+      if (botReplies.some(reply => completeSources(reply.answer))) {
+        return step(6, 'answer-wait', 'Жду ответ', '«Собрано» составляет ответ на основе присланных материалов и подбирает нужные фрагменты и цитаты.', '.bot-typing:not([hidden])');
       }
       return typeStep(6, 'question', 'Задаю вопрос', 'Спрошу «Как создать короткое видео с помощью ИИ-агента?» и отправлю сообщение.', question, 'Вставить вопрос', text => /[?？]/u.test(text));
     }
     if (!visited.has('plan')) return sourceStep(answerIndex);
-    if (messages.some(message => message.media?.src === 'files/kontur.png')) {
+    if (messages.some(message => message.media?.src === closingPhoto.src)) {
       return step(8, 'done', 'Всё собрано!', 'Теперь у меня есть план ролика и четыре источника под рукой. Нажми «Завершить», чтобы скрыть подсказки. Их можно снова включить в любой момент кнопкой с лампочкой.', '.msg-message-photo img[alt*="Контур"]', 'Завершить', () => toggle(false));
     }
-    if (messages.some(message => message.botJob?.followUp && botJobs.has(message.id))) {
+    if (botReplies.some(reply => reply.farewell)) {
       return step(8, 'goodbye-wait', 'Жду финальное сообщение', 'Посмотрим, что он на это ответит.', '.bot-typing:not([hidden])');
     }
     return chat(8, demoBot, 'Говорю спасибо', 'Я получил план ролика и могу вернуться к любому источнику.')
-      || typeStep(8, 'thanks', 'Говорю спасибо', 'Поблагодари бота за помощь. Отправь ему «Спасибо!».', 'Спасибо!', 'Вставить «Спасибо!»',
+      || typeStep(8, 'thanks', 'Говорю спасибо', 'Поблагодари бота за помощь. Отправь ему «Спасибо!». Думаю, ему будет приятно.', 'Спасибо!', 'Вставить «Спасибо!»',
         text => /^(?:(?:большое|огромное)\s+)?спасибо(?:[^\p{L}]|$)/iu.test(text));
   }
 
   function positionHighlight(target) {
-    highlight.hidden = true;
-    if (!target) return;
+    if (!target) {
+      highlight.hidden = true;
+      return;
+    }
     const box = target.getBoundingClientRect();
     const bounds = phoneShell.getBoundingClientRect();
     const browser = window.visualViewport;
@@ -301,41 +322,158 @@
         right = Math.min(right, clip.right);
       }
     }
-    if (bottom - top < 8 || right - left < 8) return;
+    if (bottom - top < 8 || right - left < 8) {
+      highlight.hidden = true;
+      return;
+    }
     highlight.style.cssText = `top:${top}px;left:${left}px;width:${right - left}px;height:${bottom - top}px`;
+    const isSend = target.matches(send);
     const isComposer = target.matches(composerField);
-    highlight.classList.toggle('demo-tour-target-pill', isComposer);
-    highlight.dataset.arrow = isComposer ? 'top' : left >= 48 ? 'left' : innerWidth - right >= 48 ? 'right' : 'top';
+    highlight.classList.toggle('demo-tour-target-pill', isComposer || isSend);
+    highlight.dataset.arrow = isSend ? (bounds.right - right >= 44 ? 'right' : 'top')
+      : isComposer || target.matches('[data-ig-copy]') ? 'top'
+      : left >= 48 ? 'left' : innerWidth - right >= 48 ? 'right' : 'top';
     highlight.hidden = false;
+  }
+
+  function captureStep(key) {
+    return {
+      key,
+      phoneApp: activePhoneApp,
+      switcher: !phoneSwitcher.hidden,
+      recents: recentPhoneApps.map(id => [id, phoneApps.get(id).snapshot]),
+      messenger: { ...model, savedScroll: { ...model.savedScroll } },
+      unread: threads.map(thread => thread.unread),
+      logScroll: find('.msg-log')?.scrollTop,
+      conversation: activeConversation?.snapshotDraft(),
+      history: [...conversationHistory].map(([id, messages]) => [id, [...messages]]),
+      drafts: [...conversationDrafts],
+      pending: [...pendingBotMessages],
+      replies: snapshotBotReplies(),
+      instagram: { ...ig, feedY: instagram.querySelector('.ig-feed-scroll')?.scrollTop ?? ig.feedY, sheet: ig.sheet?.reel },
+      reelTime: instagram.querySelector('.ig-reel:not([inert]) video')?.currentTime || 0,
+      reelThread: returnToChat,
+      photos: {
+        index: photoIndex, panel: photoPanel, section: photoSection, selecting: photoSelecting,
+        position: find('.photos-grid')?.scrollTop ?? photoGridPosition, search: photoSearch, caption: photoCaption, recipientSearch: photoRecipientSearch,
+        transfer: photoTransfer?.pending ? null : photoTransfer,
+        selected: [...selectedPhotos], recipients: [...photoRecipients]
+      },
+      visited: [...visited],
+      copiedReel,
+      guideRequested
+    };
+  }
+
+  function restoreStep(saved) {
+    attachmentRequest?.abort();
+    attachmentRequest = null;
+    attachStatus = '';
+    closeConversation();
+    showPhoneApp();
+    closeIgShare();
+    photoTransfer?.controller.abort();
+
+    visited.clear();
+    saved.visited.forEach(key => visited.add(key));
+    copiedReel = saved.copiedReel;
+    guideRequested = saved.guideRequested;
+    conversationHistory.clear();
+    saved.history.forEach(([id, messages]) => conversationHistory.set(id, [...messages]));
+    conversationDrafts.clear();
+    saved.drafts.forEach(([id, draft]) => conversationDrafts.set(id, draft));
+    pendingBotMessages.splice(0, pendingBotMessages.length, ...saved.pending);
+    restoreBotReplies(saved.replies);
+
+    Object.assign(model, saved.messenger, { savedScroll: { ...saved.messenger.savedScroll } });
+    threads.forEach((thread, index) => { thread.unread = saved.unread[index]; });
+    Object.assign(ig, saved.instagram, { sheet: null });
+    returnToChat = saved.reelThread;
+    reelCue = saved.reelTime;
+
+    const photos = saved.photos;
+    photoIndex = photos.index;
+    photoPanel = photos.panel;
+    photoSection = photos.section;
+    photoSelecting = photos.selecting;
+    photoGridPosition = photos.position;
+    photoSearch = photos.search;
+    photoCaption = photos.caption;
+    photoRecipientSearch = photos.recipientSearch;
+    photoTransfer = photos.transfer;
+    selectedPhotos.clear();
+    photoRecipients.clear();
+    photos.selected.forEach(index => selectedPhotos.add(index));
+    photos.recipients.forEach(id => photoRecipients.add(id));
+
+    render();
+    photosApp.replaceChildren();
+    showPhoneApp(saved.phoneApp);
+    renderPhotos();
+    renderInstagram();
+    if (saved.phoneApp === 'instagram' && saved.instagram.sheet) openIgShare(saved.instagram.sheet);
+    recentPhoneApps = saved.recents.map(([id]) => id);
+    saved.recents.forEach(([id, snapshot]) => { phoneApps.get(id).snapshot = snapshot; });
+    if (saved.switcher) openPhoneSwitcher();
+
+    if (saved.conversation) activeConversation?.restoreDraft(saved.conversation);
+    if (saved.logScroll !== undefined) activeConversation?.restoreScroll(saved.logScroll);
+    if (['voice-forward', 'voice-recipient', 'voice-confirm'].includes(saved.key)) openVoiceMenu();
+    if (['voice-recipient', 'voice-confirm'].includes(saved.key)) click(forward);
+    if (saved.key === 'voice-confirm') {
+      click('[data-forward-pick]');
+      click(voiceRecipient);
+    }
+    if (['source-listen', 'source-close-voice'].includes(saved.key)) click('[data-bot-voice]');
+    if (saved.key === 'source-pdf-modal') showGuideExcerpt();
+    if (saved.key === 'source-photo-modal') {
+      const photo = find('[data-bot-photo]');
+      if (photo) showBotPhoto(photo);
+    }
+  }
+
+  function targetIsMoving(target) {
+    for (let element = target; element; element = element.parentElement) {
+      if (element.getAnimations().some(animation => animation.playState === 'running' &&
+        animation.effect?.getKeyframes().some(keyframe => ['transform', 'translate', 'scale', 'height', 'width', 'top', 'left', 'bottom', 'right'].some(property => property in keyframe)))) return true;
+      if (element === phoneShell) break;
+    }
+    return false;
   }
 
   function paint() {
     frame = 0;
     if (!active) return;
-    const live = nextStep();
-    if (hintHistory.at(-1)?.key === live.key) hintHistory[hintHistory.length - 1] = live;
-    else hintHistory.push(live);
-    const reviewed = reviewIndex !== null;
-    const next = reviewed ? {
-      ...hintHistory[reviewIndex],
-      label: reviewIndex + 1 === hintHistory.length - 1 ? 'К текущему шагу' : 'Дальше',
-      target: ''
-    } : live;
-    const changed = current?.key !== next.key || current?.label !== next.label || current?.body !== next.body;
+    const next = nextStep();
+    const previousKey = current?.key;
+    if (next.key !== checkpoints.at(-1)?.key && next.label && next.key !== 'done' && next.key !== 'photo-retry') {
+      checkpoints.push(captureStep(next.key));
+    }
+    back.disabled = checkpoints.length <= (next.key === checkpoints.at(-1)?.key ? 1 : 0);
+    const changed = previousKey !== next.key || current?.label !== next.label || current?.body !== next.body;
     current = next;
-    back.disabled = (reviewIndex ?? hintHistory.length - 1) <= 0;
     if (changed) {
       progress.textContent = `${next.number} / ${total}`;
       title.textContent = next.heading;
       copy.textContent = next.body;
       action.hidden = !next.label;
-      action.disabled = !reviewed && next.key === 'pdf-attach' && attachStatus === 'loading';
+      action.disabled = next.key === 'pdf-attach' && attachStatus === 'loading';
       action.querySelector('span').textContent = next.label;
     }
+    if (stackedLayout.matches) {
+      const inset = Math.ceil(phoneShell.getBoundingClientRect().top + scrollY) + 16;
+      const value = `${inset}px`;
+      if (phoneStage.style.getPropertyValue('--tour-phone-inset') !== value) {
+        phoneStage.style.setProperty('--tour-phone-inset', value);
+      }
+    }
     const target = find(next.target);
-    if (changed || target !== highlighted) reveal(target);
+    const moving = targetIsMoving(target);
+    if (changed || target !== highlighted || (trackedMotion && !moving)) reveal(target);
     highlighted = target;
+    trackedMotion = moving;
     positionHighlight(target);
+    if (moving) schedule();
   }
 
   function schedule() {
@@ -348,7 +486,6 @@
     panel.hidden = !open;
     highlight.hidden = true;
     current = highlighted = null;
-    reviewIndex = null;
     const label = open ? 'Скрыть подсказки' : 'Включить подсказки';
     document.querySelectorAll('[data-tour-toggle][aria-controls]').forEach(button => button.setAttribute('aria-expanded', String(open)));
     toolbarToggle.setAttribute('aria-label', label);
@@ -364,8 +501,12 @@
 
   document.querySelectorAll('[data-tour-toggle]').forEach(button => button.addEventListener('click', () => toggle(!active)));
   back.addEventListener('click', () => {
-    reviewIndex = Math.max(0, (reviewIndex ?? hintHistory.length - 1) - 1);
+    if (current?.key === checkpoints.at(-1)?.key) checkpoints.pop();
+    const previous = checkpoints.at(-1);
+    if (!previous) return;
+    restoreStep(previous);
     paint();
+    title.focus({ preventScroll: true });
   });
   restart.addEventListener('click', () => {
     const url = new URL(location.href);
@@ -375,14 +516,11 @@
     location.replace(url);
   });
   action.addEventListener('click', () => {
-    if (reviewIndex !== null) {
-      reviewIndex = reviewIndex + 1 >= hintHistory.length - 1 ? null : reviewIndex + 1;
-    } else current?.run();
+    current?.run();
     schedule();
   });
   document.addEventListener('click', event => {
     if (!active) return;
-    if (phoneShell.contains(event.target) && reviewIndex !== null) reviewIndex = null;
     if (current?.key === 'voice-received' && event.target.closest('.phone-system-bar, [data-phone-desktop]')) visited.add('voice-received');
     if (event.target.closest('[data-ig-copy]') && ig.sheet) copiedReel = reelLink(ig.sheet.reel);
     if (event.target.closest(sourceCard + '[data-chat-reel]')) visited.add('reel');
@@ -392,10 +530,16 @@
     schedule();
   }, true);
   phoneShell.addEventListener('input', schedule);
+  phoneShell.addEventListener('load', schedule, true);
+  for (const event of ['animationstart', 'animationend', 'transitionrun', 'transitionend']) {
+    phoneShell.addEventListener(event, schedule);
+  }
   document.addEventListener('scroll', schedule, { capture: true, passive: true });
   window.addEventListener('resize', schedule);
   window.visualViewport?.addEventListener('resize', schedule);
-  new ResizeObserver(schedule).observe(phoneShell);
+  const layoutObserver = new ResizeObserver(schedule);
+  layoutObserver.observe(phoneShell);
+  layoutObserver.observe(panel);
   new MutationObserver(schedule).observe(phoneShell, { subtree: true, childList: true, attributes: true });
 
   const url = new URL(location.href);

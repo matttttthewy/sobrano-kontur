@@ -43,8 +43,7 @@ function deliverConversationMessages(messages) {
     }
     rememberMessage(message);
     if (message.threadId === 'sobrano' && message.author !== 'bot') {
-      botReceipts(message).forEach(rememberMessage);
-      scheduleBotJob(message);
+      queueBotResponse(message);
     }
   }
   refreshConversationView(changedThreads);
@@ -132,7 +131,6 @@ function demoVoicePlayer(cue) {
 function demoVoiceBubble(time, sent) {
   return `<article class="msg-bubble msg-demo-voice${sent ? ' sent' : ''}">
     ${demoVoicePlayer()}
-    <small class="msg-demo-voice-note">Синтезированный голос</small>
     ${messageTime(time, sent)}
   </article>`;
 }
@@ -253,7 +251,7 @@ function seedMessages(thread) {
     { text: DUROV_TEXT, time: '12:10' },
     { media: { type: 'demo-voice' }, time: '12:11' }
   ];
-  if (thread.id === 'sobrano') return [{ text: 'Привет! Я «Собрано».', welcome: true, time: '09:41', author: 'bot' }];
+  if (thread.id === 'sobrano') return [];
   return [{ text: thread.preview, time: thread.time, sent: thread.sent, sender: thread.sender }];
 }
 
@@ -277,7 +275,10 @@ async function attachmentFromFile(file) {
 
 function attachmentBody(media, url) {
   const name = escapeHtml(media.name || '');
-  if (media.type === 'photo') return `<a class="msg-message-photo" href="${url}" download="${name}"><img src="${url}" alt="${escapeHtml(media.alt || 'Отправленная фотография')}"></a>`;
+  if (media.type === 'photo') {
+    const size = media.width && media.height ? ` width="${media.width}" height="${media.height}"` : '';
+    return `<a class="msg-message-photo" href="${url}" download="${name}"><img src="${url}" alt="${escapeHtml(media.alt || 'Отправленная фотография')}"${size}></a>`;
+  }
   if (media.type === 'pdf' || media.type === 'file') {
     return `<a class="msg-file-attachment" href="${url}" download="${name}">${icon('archive')}<span><strong>${name}</strong><small>${media.type === 'pdf' ? 'PDF' : 'Файл'}</small></span></a>`;
   }
@@ -415,7 +416,8 @@ function mountConversation(thread) {
     }
     messagesShown = messages.length;
     const typing = log.querySelector('.bot-typing');
-    const isTyping = thread.id === 'sobrano' && botJobs.size > 0;
+    const isTyping = thread.id === 'sobrano' && botReplies.length > 0;
+    const startedTyping = isTyping && typing.hidden;
     typing.hidden = !isTyping;
     const subtitle = phoneMessenger.querySelector('.msg-thread-title p');
     if (thread.id === 'sobrano' && subtitle) subtitle.textContent = isTyping ? 'печатает…' : (thread.subtitle || 'бот');
@@ -423,7 +425,7 @@ function mountConversation(thread) {
     if (answer) {
       alignAnswerUntil = performance.now() + 1200;
       requestAnimationFrame(() => requestAnimationFrame(alignAnswer));
-    } else if (addedMessages || isTyping) {
+    } else if (addedMessages || startedTyping) {
       scrollToLatest();
     }
   }
@@ -456,11 +458,13 @@ function mountConversation(thread) {
   }
 
   function changeText() {
+    const atBottom = log.scrollHeight - log.clientHeight - log.scrollTop < 8;
     if (field.value) conversationDrafts.set(thread.id, field.value);
     else conversationDrafts.delete(thread.id);
     field.style.height = 'auto';
     if (field.scrollHeight) field.style.height = `${field.scrollHeight}px`;
     updateButtons();
+    if (atBottom) scrollToLatest();
   }
 
   async function chooseAttachment() {
@@ -625,8 +629,8 @@ function mountConversation(thread) {
     const badge = link.querySelector('.msg-file-download');
     badge.classList.remove('complete');
     badge.classList.add('loading');
+    guideRequested = true;
     setTimeout(() => {
-      guideRequested = true;
       badge.classList.replace('loading', 'complete');
       link.setAttribute('aria-label', `Скачать ещё раз «${GUIDE_NAME}»`);
       if (mounted) log.querySelector('[data-download-status]').textContent = 'PDF передан браузеру для скачивания.';
@@ -653,6 +657,15 @@ function mountConversation(thread) {
   return {
     threadId: thread.id,
     updateLog,
+    snapshotDraft: () => ({ attachment, replyTo }),
+    restoreScroll(top) {
+      alignAnswerUntil = 0;
+      log.scrollTop = top;
+    },
+    restoreDraft(state) {
+      setAttachment(state.attachment);
+      setReply(state.replyTo);
+    },
     dispose() {
       mounted = false;
       messageActions.dispose();

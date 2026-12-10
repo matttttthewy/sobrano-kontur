@@ -14,7 +14,10 @@ const reelNotes = {
   'claude-code': { start: 6, end: 14, note: 'Автор показывает пример со страницей и видео в HyperFrames. Этот фрагмент пригодится, если хочешь собрать ролик из кадров и титров.' },
   'dinner-moment': { start: 1, end: 6, note: 'Визуальный референс: один живой жест удерживает внимание без сложного монтажа.' }
 };
-const botJobs = new Map();
+const botReplies = [];
+let botTimer;
+let botReplyDue = 0;
+const closingPhoto = { type: 'photo', src: 'files/kontur.webp', name: 'Я ♥ Контур.webp', alt: 'Логотип «Я ♥ Контур»', width: 900, height: 300 };
 const botWait = 6000;
 
 function demoMessageId() {
@@ -52,21 +55,50 @@ function botReply(text, extras) {
   return { id: demoMessageId(), threadId: 'sobrano', author: 'bot', text, date: Date.now(), ...extras };
 }
 
-function thankYouReply(message) {
+function thankYouReplies() {
   const count = botMaterials().reduce((total, item) => total + Number(Boolean(item.media)) + messageLinks(item.text).length, 0);
   const forms = { one: 'материал', few: 'материала', many: 'материалов' };
   const noun = forms[new Intl.PluralRules('ru').select(count)];
   const current = count
     ? `Сейчас здесь ${count === 4 ? 'всего четыре' : count} ${noun}.`
     : 'Даже четыре материала удобно держать рядом.';
-  message.botJob = {
-    readyAt: Date.now() + 4000,
-    followUp: 'Матвей, а вы с командой уже рассказали, как будет выглядеть финальный продукт? Если ещё нет, пора этим заняться.'
-  };
-  return botReply(`Не за что, обращайся! ${current} Представь, сколько полезной информации ты сохраняешь за неделю и как её можно эффективно использовать!`);
+  return [
+    { text: `Не за что, обращайся! ${current} Представь, сколько полезной информации ты сохраняешь за неделю и как её можно эффективно использовать!` },
+    { text: 'Матвей, а вы с командой уже рассказали, как будет выглядеть финальный продукт? Если ещё нет, пора этим заняться.' },
+    { text: 'Передавай коллегам из Контура привет. Они крутые!', media: closingPhoto }
+  ];
 }
 
-function botReceipts(message) {
+function enqueueBotReplies(replies) {
+  botReplies.push(...replies);
+  startNextBotReply();
+}
+
+function startNextBotReply() {
+  if (botTimer || !botReplies.length) return;
+  const { delay, ...reply } = botReplies[0];
+  const wait = delay ?? Math.min(1900, 1000 + reply.text.length * 6);
+  botReplyDue = Date.now() + wait;
+  botTimer = setTimeout(() => {
+    botTimer = undefined;
+    botReplies.shift();
+    startNextBotReply();
+    deliverConversationMessages([botReply(reply.text, reply)]);
+  }, wait);
+}
+
+function snapshotBotReplies() {
+  return botReplies.map((reply, index) => index ? reply : { ...reply, delay: Math.max(0, botReplyDue - Date.now()) });
+}
+
+function restoreBotReplies(replies) {
+  clearTimeout(botTimer);
+  botTimer = undefined;
+  botReplies.length = 0;
+  enqueueBotReplies(replies);
+}
+
+function queueBotResponse(message) {
   const media = message.media;
   const links = new Map(messageLinks(message.text).map(({ url }) => [url.href, url]));
   const saved = [...links.values()].map(url => {
@@ -83,38 +115,17 @@ function botReceipts(message) {
   if (media?.type === 'demo-voice') saved.push(demoVoiceReceipt);
   if (media?.type === 'voice') saved.push('Получил голосовое сообщение.');
   const text = (message.text || '').replace(chatLinkPattern, '').trim();
+  const replies = saved.length ? [{ text: saved.join('\n\n') }] : [];
   if (/[?？]/u.test(text)) {
-    message.botJob = { sources: botSources(), readyAt: Date.now() + botWait };
+    replies.push({ text: 'Как собрать короткое видео с ИИ-агентом', answer: botSources(), delay: botWait });
   } else if (text && !saved.length) {
-    if (/^(?:(?:большое|огромное)\s+)?спасибо(?:[^\p{L}]|$)/iu.test(text)) return [thankYouReply(message)];
-    saved.push('Сообщение получил. Когда будешь готов, задай вопрос по материалам.');
-  }
-  return saved.length ? [botReply(saved.join('\n\n'))] : [];
-}
-
-function scheduleBotJob(message) {
-  if (!message.botJob || botJobs.has(message.id)) return;
-  const alreadyAnswered = conversationHistory.get('sobrano')?.some(item => item.responseTo === message.id);
-  if (alreadyAnswered) return;
-  const { readyAt, sources, followUp } = message.botJob;
-  const timer = setTimeout(() => {
-    if (followUp) {
-      botJobs.set(message.id, setTimeout(() => {
-        botJobs.delete(message.id);
-        deliverConversationMessages([botReply('Передавай коллегам из Контура привет. Они крутые!', {
-          responseTo: message.id,
-          media: { type: 'photo', src: 'files/kontur.png', name: 'Я ♥ Контур.png', alt: 'Логотип «Я ♥ Контур»' }
-        })]);
-      }, 1000));
-      deliverConversationMessages([botReply(followUp, { responseTo: message.id })]);
-      return;
+    if (/^(?:(?:большое|огромное)\s+)?спасибо(?:[^\p{L}]|$)/iu.test(text)) {
+      replies.push(...thankYouReplies().map(reply => ({ ...reply, farewell: true })));
+    } else {
+      replies.push({ text: 'Сообщение получил. Когда будешь готов, задай вопрос по материалам.' });
     }
-
-    botJobs.delete(message.id);
-    const answer = botReply('Как собрать короткое видео с ИИ-агентом', { responseTo: message.id, answer: sources });
-    deliverConversationMessages([answer]);
-  }, Math.max(0, readyAt - Date.now()));
-  botJobs.set(message.id, timer);
+  }
+  enqueueBotReplies(replies);
 }
 
 function showBotWelcome(time) {
@@ -147,9 +158,9 @@ function showBotAnswer(sources, time, mediaUrl) {
   const cards = [
     reelNote ? sourceCard(igIcon('reels'), `REELS · ${voiceTime(reelNote.start)}–${voiceTime(reelNote.end)}`, escapeHtml(reel.caption), reelNote.note,
       `href="${escapeHtml(reelLink(reel, reelNote.start))}" data-chat-reel="${reel.id}" data-reel-start="${reelNote.start}"`, 'a') : '',
-    sources.pdf ? sourceCard(icon('archive'), 'PDF · стр. 1 · пункты 1–2', 'Лайфхаки по ИИ для видео', 'Список кадров и работа от первого изображения.', 'type="button" data-bot-guide') : '',
     sources.voice ? sourceCard(icon('mic'), `ГОЛОСОВОЕ · ${voiceTime(videoCue.start)}–${voiceTime(videoCue.end)}`, 'Павел Дуров', 'Как описать движение камеры и героя.', 'type="button" data-bot-voice aria-expanded="false"') : '',
     sources.voice ? `<div class="bot-voice-extra" hidden>${demoVoicePlayer(videoCue)}</div>` : '',
+    sources.pdf ? sourceCard(icon('archive'), 'PDF · стр. 1 · пункты 1–2', 'Лайфхаки по ИИ для видео', 'Список кадров и работа от первого изображения.', 'type="button" data-bot-guide') : '',
     photoUrl ? sourceCard(`<img src="${photoUrl}" alt="">`, 'ФОТО', escapeHtml(photo.name?.replace(/\.[^.]+$/, '') || 'Присланная фотография'),
       videoTools ? 'Runway: как оживить готовый кадр.' : 'Открыть присланную фотографию.', `href="${photoUrl}" data-bot-photo${videoTools ? ' data-photo-excerpt' : ''}`, 'a') : '',
     ...files.map(media => {

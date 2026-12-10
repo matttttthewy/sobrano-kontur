@@ -501,7 +501,7 @@ function openIgShare(reel, origin) {
   sheetReturnFocus = origin;
   ig.sheet = { reel, resume };
   instagram.insertAdjacentHTML('beforeend', `<div class="ig-share-backdrop" data-ig-close></div>
-    <section class="ig-share-sheet" role="dialog" aria-modal="true" aria-label="Поделиться роликом">
+    <section class="ig-share-sheet" role="dialog" aria-modal="true" aria-label="Поделиться роликом" tabindex="-1">
       <button type="button" class="ig-share-handle" data-ig-close aria-label="Закрыть панель «Поделиться»"><i></i></button>
       <label class="ig-share-search">${igIcon('search')}<input type="search" placeholder="Поиск" aria-label="Поиск контактов"></label>
       <div class="ig-share-people">${sharePeople()}</div>
@@ -513,7 +513,7 @@ function openIgShare(reel, origin) {
         <a href="reels/${reel.id}.mp4" download><span>${icon('download')}</span><small>Скачать</small></a>
       </div>
     </section>`);
-  instagram.querySelector('.ig-share-handle').focus({ preventScroll: true });
+  instagram.querySelector('.ig-share-sheet').focus({ preventScroll: true });
 }
 
 function closeIgShare(restoreFocus = false) {

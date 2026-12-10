@@ -152,6 +152,7 @@
 .demo-tour-meta [data-tour-progress] { font-variant-numeric: tabular-nums; }
 
 .demo-tour-icon {
+  position: relative;
   display: grid;
   place-items: center;
   padding: 0;
@@ -166,6 +167,26 @@
 
 .demo-tour-icon:hover { background: #61927c33; }
 .demo-tour-icon svg { width: 17px; height: 17px; }
+
+.demo-tour-icon::after {
+  content: attr(aria-label);
+  position: absolute;
+  z-index: 1;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 0;
+  padding: 6px 9px;
+  border-radius: 7px;
+  color: #f0fff6;
+  background: #19382e;
+  box-shadow: 0 3px 8px #0002;
+  font: 600 12px / 1.25 system-ui, sans-serif;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.demo-tour-close::after { inset-inline: auto 0; }
+.demo-tour-icon:is(:hover, :focus-visible)::after { visibility: visible; }
 
 .demo-tour h2 {
   margin: 8px 0 5px;
@@ -283,7 +304,7 @@
   }
 
   .tour-active .phone-stage {
-    --phone-width: min(345px, calc(max(466px, 100dvh - 216px) * .489));
+    --phone-width: min(345px, calc(max(390px, 100dvh - var(--tour-phone-inset, 216px)) * .489));
   }
 
   .demo-tour { width: min(100%, 420px); }
@@ -319,8 +340,9 @@
 
   .tour-active .wordmark { display: none; }
   .tour-active .composition { padding-inline: 12px; }
-  .tour-active .phone-stage { --phone-width: min(310px, calc(max(440px, 100dvh - 260px) * .489)); }
+  .tour-active .phone-stage { --phone-width: min(310px, calc(max(390px, 100dvh - var(--tour-phone-inset, 260px)) * .489)); }
   .demo-tour { padding: 11px 13px; border-radius: 15px; }
+  .demo-tour-icon::after { inset-block: calc(100% + 6px) auto; }
   .demo-tour h2 { margin-top: 3px; }
   .demo-tour p { font-size: 13px; }
   .demo-tour-action { min-height: 32px; margin-top: 8px; }

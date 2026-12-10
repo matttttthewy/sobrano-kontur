@@ -247,6 +247,7 @@ phoneMessenger.addEventListener('click',event=>{
  if(d.action==='read'){threads.forEach(t=>t.unread=0);model.editing=false;render();}
  if(d.action==='start' && model.thread?.id==='sobrano' && !model.started){
   model.started=true;
+  enqueueBotReplies([{ text: 'Привет! Я «Собрано».', welcome: true, delay: 1500 }]);
   render();
   deliverConversationMessages(pendingBotMessages.splice(0));
  }
