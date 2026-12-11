@@ -437,9 +437,10 @@
 
 .onboarding-expanded h2 { font-size: 16px; }
 .phone-mode-expanded .onboarding-preview,
+.onboarding-preview-dismissed .onboarding-preview,
 .onboarding-dismissed .phone-onboarding { display: none; }
 
-.phone-mode-expanded:not(.onboarding-dismissed) .onboarding-expanded { display: block; }
+.phone-mode-expanded:not(.onboarding-dismissed, .onboarding-expanded-dismissed) .onboarding-expanded { display: block; }
 
 @media (prefers-reduced-motion: no-preference) {
   .phone-onboarding { animation: onboarding-enter .22s ease-out; }
@@ -460,37 +461,37 @@
 }
 
 @media (max-width: 1199px) {
-  body:not(.phone-mode-expanded, .onboarding-dismissed) .onboarding-preview {
+  body:not(.phone-mode-expanded, .onboarding-dismissed, .onboarding-preview-dismissed) .onboarding-preview {
     grid-area: 1 / 1 / 2 / -1;
     justify-self: center;
     width: min(100%, 290px);
   }
 
-  body:not(.phone-mode-expanded, .onboarding-dismissed) .phone-stage > :is(.phone-tools, .phone) {
+  body:not(.phone-mode-expanded, .onboarding-dismissed, .onboarding-preview-dismissed) .phone-stage > :is(.phone-tools, .phone) {
     grid-row: 2;
   }
 }
 
 @media (min-width: 900px) {
-  .phone-mode-expanded:not(.onboarding-dismissed) .composition {
+  .phone-mode-expanded:not(.onboarding-dismissed, .onboarding-expanded-dismissed) .composition {
     grid-template-columns: minmax(210px, 1fr) minmax(0, calc((100dvh - 24px) * .489 + 112px)) minmax(0, 1fr);
     gap: 12px;
   }
 }
 
 @media (max-width: 899px) {
-  .phone-mode-expanded:not(.onboarding-dismissed) .composition {
+  .phone-mode-expanded:not(.onboarding-dismissed, .onboarding-expanded-dismissed) .composition {
     align-content: start;
     row-gap: 12px;
   }
 
-  .phone-mode-expanded:not(.onboarding-dismissed) .phone-stage {
+  .phone-mode-expanded:not(.onboarding-dismissed, .onboarding-expanded-dismissed) .phone-stage {
     --phone-width: min(345px, calc(max(390px, 100dvh - 218px) * .489));
   }
 }
 
 @media (max-width: 650px) {
-  .phone-mode-expanded:not(.onboarding-dismissed) .phone-stage {
+  .phone-mode-expanded:not(.onboarding-dismissed, .onboarding-expanded-dismissed) .phone-stage {
     --phone-width: min(310px, calc(max(390px, 100dvh - 270px) * .489));
   }
 }

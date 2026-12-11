@@ -502,7 +502,7 @@
 
   if (activePhoneApp) document.body.classList.add('onboarding-dismissed');
   document.querySelectorAll('[data-onboarding-close]').forEach(button => button.addEventListener('click', () => {
-    document.body.classList.add('onboarding-dismissed');
+    document.body.classList.add(`onboarding-${button.dataset.onboardingClose}-dismissed`);
     toolbarToggle.focus({ preventScroll: true });
   }));
   document.querySelectorAll('[data-tour-toggle]').forEach(button => button.addEventListener('click', () => toggle(!active)));
