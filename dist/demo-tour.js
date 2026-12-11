@@ -483,6 +483,7 @@
   function toggle(open) {
     active = open;
     document.body.classList.toggle('tour-active', open);
+    if (open) document.body.classList.add('onboarding-dismissed');
     panel.hidden = !open;
     highlight.hidden = true;
     current = highlighted = null;
@@ -499,6 +500,11 @@
     }
   }
 
+  if (activePhoneApp) document.body.classList.add('onboarding-dismissed');
+  document.querySelectorAll('[data-onboarding-close]').forEach(button => button.addEventListener('click', () => {
+    document.body.classList.add('onboarding-dismissed');
+    toolbarToggle.focus({ preventScroll: true });
+  }));
   document.querySelectorAll('[data-tour-toggle]').forEach(button => button.addEventListener('click', () => toggle(!active)));
   back.addEventListener('click', () => {
     if (current?.key === checkpoints.at(-1)?.key) checkpoints.pop();
