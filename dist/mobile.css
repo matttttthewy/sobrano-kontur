@@ -1,0 +1,122 @@
+/* On a real phone keep the simulated handset readable and let the page
+   scroll to each guided action instead of shrinking the entire interface. */
+@media (max-width: 650px), (max-height: 500px) and (pointer: coarse) {
+  body { overflow-x: clip; }
+
+  .wordmark {
+    padding: max(16px, env(safe-area-inset-top)) 16px 0;
+    font-size: 21px;
+  }
+
+  body .composition,
+  body.phone-mode-expanded .composition,
+  body.tour-active .composition {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    gap: 12px;
+    padding: 14px max(12px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+
+  .intro {
+    width: min(100%, 420px);
+    padding-inline: 4px;
+  }
+
+  h1 { font-size: clamp(48px, 12vw, 70px); }
+  .intro-quote { margin-top: 16px; }
+  .intro-actions { margin-top: 14px; }
+  .demo-tour-entry { min-height: 44px; }
+
+  body .phone-stage,
+  body.phone-mode-expanded .phone-stage,
+  body.tour-active .phone-stage,
+  body.phone-mode-expanded:not(.onboarding-dismissed, .onboarding-expanded-dismissed) .phone-stage {
+    --phone-width: min(100%, 390px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+  }
+
+  body.phone-mode-expanded:not(.tour-active) .phone-stage {
+    --phone-width: min(100%, 390px, max(260px, calc((100dvh - 76px) * .489)));
+  }
+
+  .phone-stage .phone {
+    flex: none;
+    width: var(--phone-width);
+    max-width: 100%;
+  }
+
+  .phone-stage .phone-tools,
+  .phone-mode-expanded .phone-stage .phone-tools {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    max-width: 390px;
+    margin: 0;
+    gap: 8px;
+  }
+
+  .phone-mode-toggle,
+  .demo-tour-toggle {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 5px;
+    width: auto;
+    min-height: 44px;
+  }
+
+  .phone-tool-caption {
+    position: static;
+    flex-direction: row-reverse;
+    transform: none;
+    font-size: 12px;
+  }
+
+  .phone-tool-caption svg { transform: rotate(180deg); }
+
+  body .phone-stage .onboarding-preview,
+  body .onboarding-expanded { width: min(100%, 390px); }
+
+  .phone-onboarding { padding: 12px 14px; }
+  .onboarding-action { min-height: 44px; }
+
+  .tour-active .wordmark { display: none; }
+
+  .tour-active .demo-tour {
+    position: sticky;
+    top: max(6px, env(safe-area-inset-top));
+    z-index: 20;
+    flex: none;
+    width: min(100%, 420px);
+    max-height: min(285px, 45dvh);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: 10px 12px;
+    border-radius: 15px;
+  }
+
+  .demo-tour h2 { font-size: 21px; margin-block: 4px; }
+  .demo-tour p { font-size: 13px; }
+  .demo-tour-controls { margin-top: 8px; gap: 6px; }
+  .demo-tour-action, .demo-tour-back { min-height: 44px; margin: 0; }
+  .demo-tour-icon::after { display: none; }
+
+  /* iOS otherwise zooms the entire host page when a small, emulated
+     messaging input receives focus. */
+  .phone textarea,
+  .phone input:not([type="range"], [type="checkbox"], [type="file"]) {
+    font-size: 16px;
+  }
+}

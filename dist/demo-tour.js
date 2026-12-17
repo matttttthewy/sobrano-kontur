@@ -4,6 +4,7 @@
   const panel = document.querySelector('#demo-tour');
   const phoneStage = phoneShell.closest('.phone-stage');
   const stackedLayout = matchMedia('(max-width: 899px)');
+  const mobileLayout = matchMedia('(max-width: 650px), (max-height: 500px) and (pointer: coarse)');
   const title = panel.querySelector('[data-tour-title]');
   const copy = panel.querySelector('[data-tour-copy]');
   const progress = panel.querySelector('[data-tour-progress]');
@@ -49,7 +50,7 @@
     if (!field) return;
     field.value = value;
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    field.focus({ preventScroll: true });
+    if (!mobileLayout.matches) field.focus({ preventScroll: true });
   }
 
   function reveal(element) {
@@ -68,6 +69,16 @@
         if (box.left < bounds.left + 8) parent.scrollLeft += box.left - bounds.left - 8;
         else if (box.right > bounds.right - 8) parent.scrollLeft += box.right - bounds.right + 8;
       }
+    }
+    if (mobileLayout.matches && element) {
+      const box = element.getBoundingClientRect();
+      const viewport = window.visualViewport;
+      const bottom = (viewport?.offsetTop || 0) + (viewport?.height || innerHeight) - 12;
+      const top = Math.max(viewport?.offsetTop || 0, panel.getBoundingClientRect().bottom) + 10;
+      const visibleHeight = Math.max(32, bottom - top);
+      const targetHeight = Math.min(box.height, visibleHeight);
+      if (box.top < top) window.scrollBy(0, box.top - top);
+      else if (box.top + targetHeight > bottom) window.scrollBy(0, box.top + targetHeight - bottom);
     }
   }
 
@@ -306,6 +317,7 @@
     const bounds = phoneShell.getBoundingClientRect();
     const browser = window.visualViewport;
     let top = Math.max(box.top, bounds.top, browser?.offsetTop || 0);
+    if (mobileLayout.matches) top = Math.max(top, panel.getBoundingClientRect().bottom);
     let left = Math.max(box.left, bounds.left, 0);
     let bottom = Math.min(box.bottom, bounds.bottom, (browser?.height || innerHeight) + (browser?.offsetTop || 0));
     let right = Math.min(box.right, bounds.right, innerWidth);
@@ -460,7 +472,7 @@
       action.disabled = next.key === 'pdf-attach' && attachStatus === 'loading';
       action.querySelector('span').textContent = next.label;
     }
-    if (stackedLayout.matches) {
+    if (stackedLayout.matches && !mobileLayout.matches) {
       const inset = Math.ceil(phoneShell.getBoundingClientRect().top + scrollY) + 16;
       const value = `${inset}px`;
       if (phoneStage.style.getPropertyValue('--tour-phone-inset') !== value) {
@@ -492,11 +504,13 @@
     toolbarToggle.setAttribute('aria-label', label);
     toolbarToggle.title = label;
     if (open) {
+      if (mobileLayout.matches) window.scrollTo(0, 0);
       paint();
       title.focus({ preventScroll: true });
       if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
     } else {
       toolbarToggle.focus({ preventScroll: true });
+      if (mobileLayout.matches) phoneStage.scrollIntoView({ block: 'start' });
     }
   }
 
