@@ -1,5 +1,4 @@
-/* On a real phone keep the simulated handset readable and let the page
-   scroll to each guided action instead of shrinking the entire interface. */
+/* On small screens the demo handset sits above its controls and guidance. */
 @media (max-width: 650px), (max-height: 500px) and (pointer: coarse) {
   body { overflow-x: clip; }
 
@@ -36,19 +35,25 @@
   body.phone-mode-expanded .phone-stage,
   body.tour-active .phone-stage,
   body.phone-mode-expanded:not(.onboarding-dismissed, .onboarding-expanded-dismissed) .phone-stage {
-    --phone-width: min(100%, 390px);
+    --phone-width: min(100%, 290px, calc(max(280px, 100svh - 190px) * .489));
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: flex-start;
     width: 100%;
     gap: 8px;
   }
 
+  body:not(.phone-mode-expanded, .tour-active) .phone-stage {
+    min-height: calc(100svh - 30px);
+  }
+
   body.phone-mode-expanded:not(.tour-active) .phone-stage {
-    --phone-width: min(100%, 390px, max(260px, calc((100dvh - 76px) * .489)));
+    --phone-width: min(100%, 290px, calc(max(280px, 100svh - 244px) * .489));
   }
 
   .phone-stage .phone {
+    order: -2;
     flex: none;
     width: var(--phone-width);
     max-width: 100%;
@@ -56,6 +61,7 @@
 
   .phone-stage .phone-tools,
   .phone-mode-expanded .phone-stage .phone-tools {
+    order: -1;
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
@@ -92,21 +98,71 @@
   .phone-onboarding { padding: 12px 14px; }
   .onboarding-action { min-height: 44px; }
 
+  .phone-mode-expanded .onboarding-expanded { order: 1; }
   .tour-active .wordmark { display: none; }
 
+  body.tour-active .composition {
+    --tour-handset-height: min(max(280px, 100svh - 230px), calc((100vw - 112px) / .489), 625px);
+    gap: 8px;
+    padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+  }
+
+  body.tour-active .phone-stage,
+  body.phone-mode-expanded.tour-active .phone-stage {
+    --phone-width: calc(var(--tour-handset-height) * .489);
+    order: 0;
+    display: grid;
+    grid-template-columns: 44px minmax(0, var(--phone-width)) 44px;
+    justify-content: center;
+    align-items: start;
+    gap: 0;
+  }
+
+  .tour-active .phone-stage .phone { grid-area: 1 / 2; }
+
+  .tour-active .phone-stage .phone-tools,
+  .phone-mode-expanded.tour-active .phone-stage .phone-tools {
+    grid-area: 1 / 3;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 44px;
+    margin-top: 16px;
+  }
+
+  .tour-active :is(.phone-mode-toggle, .demo-tour-toggle) {
+    flex-direction: column;
+    width: 44px;
+    gap: 3px;
+  }
+
+  .tour-active .phone-tool-caption {
+    font-size: 10px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .tour-active .phone-tool-caption svg { display: none; }
+
   .tour-active .demo-tour {
-    position: sticky;
-    top: max(6px, env(safe-area-inset-top));
-    z-index: 20;
+    order: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
     flex: none;
     width: min(100%, 420px);
-    max-height: min(285px, 45dvh);
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
+    max-height: max(150px, min(235px, calc(100svh - var(--tour-handset-height) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
     padding: 10px 12px;
     border-radius: 15px;
   }
 
+  .tour-active .demo-tour > [aria-live] {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .demo-tour-meta, .demo-tour-controls { flex: none; }
   .demo-tour h2 { font-size: 21px; margin-block: 4px; }
   .demo-tour p { font-size: 13px; }
   .demo-tour-controls { margin-top: 8px; gap: 6px; }
@@ -119,4 +175,20 @@
   .phone input:not([type="range"], [type="checkbox"], [type="file"]) {
     font-size: 16px;
   }
+}
+
+@media (max-width: 380px) {
+  .tour-active .demo-tour { padding: 8px 12px; }
+  .demo-tour-meta { grid-template-columns: 30px minmax(0, 1fr) auto 30px; }
+  .demo-tour-icon { width: 30px; height: 30px; }
+  .demo-tour h2 { font-size: 19px; }
+  .demo-tour p { font-size: 12.5px; line-height: 1.35; }
+  .demo-tour-controls { margin-top: 6px; }
+}
+
+@media (max-width: 350px) {
+  body.tour-active .composition {
+    --tour-handset-height: min(max(280px, 100svh - 244px), calc((100vw - 112px) / .489));
+  }
+  .phone-stage .phone-tool-caption svg { display: none; }
 }

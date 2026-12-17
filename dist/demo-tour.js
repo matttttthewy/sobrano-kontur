@@ -73,8 +73,9 @@
     if (mobileLayout.matches && element) {
       const box = element.getBoundingClientRect();
       const viewport = window.visualViewport;
-      const bottom = (viewport?.offsetTop || 0) + (viewport?.height || innerHeight) - 12;
-      const top = Math.max(viewport?.offsetTop || 0, panel.getBoundingClientRect().bottom) + 10;
+      const bottom = Math.min((viewport?.offsetTop || 0) + (viewport?.height || innerHeight) - 12,
+        panel.getBoundingClientRect().top - 6);
+      const top = (viewport?.offsetTop || 0) + 8;
       const visibleHeight = Math.max(32, bottom - top);
       const targetHeight = Math.min(box.height, visibleHeight);
       if (box.top < top) window.scrollBy(0, box.top - top);
@@ -317,9 +318,9 @@
     const bounds = phoneShell.getBoundingClientRect();
     const browser = window.visualViewport;
     let top = Math.max(box.top, bounds.top, browser?.offsetTop || 0);
-    if (mobileLayout.matches) top = Math.max(top, panel.getBoundingClientRect().bottom);
     let left = Math.max(box.left, bounds.left, 0);
     let bottom = Math.min(box.bottom, bounds.bottom, (browser?.height || innerHeight) + (browser?.offsetTop || 0));
+    if (mobileLayout.matches) bottom = Math.min(bottom, panel.getBoundingClientRect().top);
     let right = Math.min(box.right, bounds.right, innerWidth);
     for (let parent = target.parentElement; parent && parent !== phoneShell; parent = parent.parentElement) {
       const { overflowX, overflowY } = getComputedStyle(parent);
@@ -507,7 +508,7 @@
       if (mobileLayout.matches) window.scrollTo(0, 0);
       paint();
       title.focus({ preventScroll: true });
-      if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
+      if (!mobileLayout.matches && panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ block: 'start' });
     } else {
       toolbarToggle.focus({ preventScroll: true });
       if (mobileLayout.matches) phoneStage.scrollIntoView({ block: 'start' });
